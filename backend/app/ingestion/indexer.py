@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-import shutil
+import re
+import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,6 +13,31 @@ from pathlib import Path
 from ..config import Settings
 from .chunker import Chunk, chunk_pages
 from .parser import parse_document
+
+
+ALLOWED_EXTENSIONS = {".pdf", ".txt", ".docx"}
+_INVALID_WIN_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+
+
+def sanitize_filename(filename: str) -> str:
+    """Extract a safe basename for display and prevent path traversal."""
+    normalized = (filename or "").replace("\\", "/")
+    if ".." in normalized.split("/"):
+        raise ValueError("Invalid filename: path traversal is not allowed.")
+    basename = Path(normalized).name.strip()
+    basename = _INVALID_WIN_CHARS.sub("_", basename)
+    if not basename or basename in {".", ".."}:
+        raise ValueError("Invalid filename.")
+    return basename
+
+
+def resolve_safe_raw_path(data_raw: Path, stored_name: str) -> Path:
+    """Resolve a filename strictly inside data_raw or raise ValueError."""
+    raw_root = data_raw.resolve()
+    candidate = (raw_root / stored_name).resolve()
+    if raw_root not in candidate.parents:
+        raise ValueError("Access outside data/raw is forbidden.")
+    return candidate
 
 
 class DocumentIndexer:
@@ -27,7 +53,15 @@ class DocumentIndexer:
         try:
             import chromadb
             self.chroma = chromadb.PersistentClient(path=str(self.settings.storage_dir / "chroma"))
-            self.collection = self.chroma.get_or_create_collection("knowly_chunks")
+            existing = {col.name for col in self.chroma.list_collections()}
+            if "knowly_chunks" in existing:
+                # Preserve existing collections untouched (e.g. legacy L2 space handled in SemanticRetriever).
+                self.collection = self.chroma.get_collection("knowly_chunks")
+            else:
+                self.collection = self.chroma.create_collection(
+                    name="knowly_chunks",
+                    metadata={"hnsw:space": "cosine"},
+                )
         except ImportError:
             self.chroma = None
             self.collection = None
@@ -71,6 +105,10 @@ class DocumentIndexer:
                 chunks.extend(record.get("chunks", []))
         return chunks
 
+    def get_raw_path(self, record: dict) -> Path:
+        stored_name = record.get("stored_filename") or record.get("source_filename", "")
+        return resolve_safe_raw_path(self.settings.data_raw, stored_name)
+
     def _get_embedding_model(self):
         if self._embedding_model is None:
             from sentence_transformers import SentenceTransformer
@@ -79,35 +117,49 @@ class DocumentIndexer:
 
     def embed_texts(self, texts: list[str]) -> list[list[float]]:
         model = self._get_embedding_model()
-        embeddings = model.encode(texts, batch_size=self.settings.embedding_batch_size, show_progress_bar=False, normalize_embeddings=True)
+        embeddings = model.encode(
+            texts,
+            batch_size=self.settings.embedding_batch_size,
+            show_progress_bar=False,
+            normalize_embeddings=True,
+        )
         return embeddings.tolist()
 
     def ingest_bytes(self, filename: str, content: bytes, category: str = "General") -> dict:
         self._refresh_registry()
-        suffix = Path(filename).suffix.lower()
-        if suffix not in {".pdf", ".txt", ".docx"}:
-            return self._failed_record(filename, "unsupported_file_type", suffix)
+        try:
+            display_name = sanitize_filename(filename)
+        except ValueError as exc:
+            return self._failed_record(Path((filename or "invalid").replace("\\", "/")).name or "invalid", str(exc), Path(filename or "").suffix.lower(), file_size=len(content))
+
+        suffix = Path(display_name).suffix.lower()
+        if suffix not in ALLOWED_EXTENSIONS:
+            return self._failed_record(display_name, "unsupported_file_type", suffix, file_size=len(content))
         if len(content) > self.settings.max_upload_mb * 1024 * 1024:
-            return self._failed_record(filename, "file_too_large", suffix)
+            return self._failed_record(display_name, f"File exceeds the {self.settings.max_upload_mb} MB size limit.", suffix, file_size=len(content))
 
         digest = hashlib.sha256(content).hexdigest()
         for existing in self.registry.values():
             if existing.get("sha256") == digest and existing.get("ingestion_status") == "indexed":
-                existing["category"] = category.strip() or "General"
-                self._save_registry()
+                # Do not silently mutate existing document metadata on duplicate upload.
                 return {**existing, "duplicate": True}
 
-        source_path = self.settings.data_raw / filename
-        source_path.write_bytes(content)
         document_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"knowly-document:{digest}"))
         document_version = digest[:12]
+        stored_filename = f"{document_id}{suffix}"
+        final_path = resolve_safe_raw_path(self.settings.data_raw, stored_filename)
+        temp_path: Path | None = None
 
         try:
-            pages = parse_document(source_path)
+            with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+                tmp.write(content)
+                temp_path = Path(tmp.name)
+
+            pages = parse_document(temp_path)
             chunks = chunk_pages(
                 pages,
                 document_id=document_id,
-                source_filename=filename,
+                source_filename=display_name,
                 chunk_size=self.settings.chunk_size,
                 chunk_overlap=self.settings.chunk_overlap,
                 document_version=document_version,
@@ -133,9 +185,13 @@ class DocumentIndexer:
                 } for chunk in chunks],
             )
 
+            # Only persist raw bytes inside data_raw AFTER parsing, chunking, and indexing succeed.
+            final_path.write_bytes(content)
+
             record = {
                 "document_id": document_id,
-                "source_filename": filename,
+                "source_filename": display_name,
+                "stored_filename": stored_filename,
                 "original_extension": suffix,
                 "file_size": len(content),
                 "category": category.strip() or "General",
@@ -151,23 +207,43 @@ class DocumentIndexer:
             self.registry[document_id] = record
             self._save_registry()
             self._save_processed_chunks()
-            record["duplicate"] = False
-            return record
+            return {**record, "duplicate": False}
         except Exception as exc:
-            record = self._failed_record(filename, str(exc), suffix, document_id=document_id, sha256=digest)
+            record = self._failed_record(
+                display_name,
+                str(exc),
+                suffix,
+                document_id=document_id,
+                sha256=digest,
+                file_size=len(content),
+                category=category.strip() or "General",
+            )
             self.registry[document_id] = record
             self._save_registry()
             return record
+        finally:
+            if temp_path is not None and temp_path.exists():
+                temp_path.unlink(missing_ok=True)
 
-    def _failed_record(self, filename: str, error: str, suffix: str, document_id: str | None = None, sha256: str | None = None) -> dict:
+    def _failed_record(
+        self,
+        filename: str,
+        error: str,
+        suffix: str,
+        document_id: str | None = None,
+        sha256: str | None = None,
+        file_size: int = 0,
+        category: str = "General",
+    ) -> dict:
         document_id = document_id or str(uuid.uuid4())
         now = datetime.now(timezone.utc).isoformat()
         return {
             "document_id": document_id,
             "source_filename": filename,
+            "stored_filename": None,
             "original_extension": suffix,
-            "file_size": 0,
-            "category": "General",
+            "file_size": file_size,
+            "category": category,
             "page_count": None,
             "sha256": sha256 or "",
             "chunk_count": 0,
@@ -192,29 +268,53 @@ class DocumentIndexer:
         }
 
     def delete_document(self, document_id: str) -> bool:
+        self._refresh_registry()
         record = self.registry.get(document_id)
         if not record:
             return False
         chunk_ids = [chunk["chunk_id"] for chunk in record.get("chunks", [])]
         if chunk_ids and self.collection is not None:
             self.collection.delete(ids=chunk_ids)
+
+        stored_name = record.get("stored_filename") or record.get("source_filename", "")
+        if stored_name:
+            try:
+                source_path = resolve_safe_raw_path(self.settings.data_raw, stored_name)
+                if source_path.exists():
+                    # Only remove a legacy filename if no other active record shares it.
+                    shared = False
+                    if not record.get("stored_filename"):
+                        shared = any(
+                            other_id != document_id
+                            and other.get("ingestion_status") == "indexed"
+                            and (other.get("stored_filename") or other.get("source_filename")) == stored_name
+                            for other_id, other in self.registry.items()
+                        )
+                    if not shared:
+                        source_path.unlink(missing_ok=True)
+            except ValueError:
+                pass
+
         record["ingestion_status"] = "deleted"
         record["chunks"] = []
         record["chunk_count"] = 0
         self._save_registry()
         self._save_processed_chunks()
-        source_path = self.settings.data_raw / record.get("source_filename", "")
-        if source_path.exists():
-            source_path.unlink(missing_ok=True)
         return True
 
     def reingest_document(self, document_id: str) -> dict:
+        self._refresh_registry()
         record = self.registry.get(document_id)
         if not record:
             return {"error": "Document not found"}
-        source_path = self.settings.data_raw / record["source_filename"]
+        try:
+            source_path = self.get_raw_path(record)
+        except ValueError:
+            return {"error": "Source file path is invalid"}
         if not source_path.exists():
             return {"error": "Source file is no longer available"}
         source_bytes = source_path.read_bytes()
+        display_name = record["source_filename"]
+        category = record.get("category", "General")
         self.delete_document(document_id)
-        return self.ingest_bytes(record["source_filename"], source_bytes, record.get("category", "General"))
+        return self.ingest_bytes(display_name, source_bytes, category)

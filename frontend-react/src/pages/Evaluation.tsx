@@ -11,12 +11,20 @@ export function EvaluationPage() {
   const [mode, setMode] = useState('hybrid')
   const [topK, setTopK] = useState(5)
   const [advanced, setAdvanced] = useState(false)
+  const [datasetInfo, setDatasetInfo] = useState<{ question_count: number; document_count: number } | null>(null)
+  const [rerankerEnabled, setRerankerEnabled] = useState(false)
 
   const load = () => {
     api<{ runs: EvaluationRun[] }>('/api/evaluation/runs').then((result) => {
       setRuns(result.runs)
       setSelected(result.runs[0] ?? null)
     }).catch((reason: Error) => setError(reason.message))
+    api<{ question_count: number; document_count: number }>('/api/evaluation/datasets/demo')
+      .then((info) => setDatasetInfo(info))
+      .catch(() => setDatasetInfo(null))
+    api<{ reranker_enabled?: boolean }>('/api/config')
+      .then((cfg) => setRerankerEnabled(Boolean(cfg.reranker_enabled)))
+      .catch(() => setRerankerEnabled(false))
   }
 
   useEffect(load, [])
@@ -47,9 +55,9 @@ export function EvaluationPage() {
         <div className="panel setup-panel">
           <div className="panel-head"><div><span className="eyebrow">Dataset</span><h2>Demo evaluation set</h2></div><span className="status-badge indexed">Demo data</span></div>
           <p className="muted">A small, fictional dataset for learning and testing. It is not a human-validated ground-truth benchmark.</p>
-          <div className="dataset-stats"><div><strong>7</strong><span>questions</span></div><div><strong>5</strong><span>sample documents</span></div></div>
+          <div className="dataset-stats"><div><strong>{datasetInfo?.question_count ?? '—'}</strong><span>questions</span></div><div><strong>{datasetInfo?.document_count ?? '—'}</strong><span>sample documents</span></div></div>
           <button className="advanced-toggle" onClick={() => setAdvanced((value) => !value)} aria-expanded={advanced}><span>Advanced options</span><ChevronDown size={16} className={advanced ? 'rotate-180' : ''} /></button>
-          {advanced && <div className="advanced-grid"><label>Search method<select value={mode} onChange={(event) => setMode(event.target.value)}><option value="semantic">Meaning-based search</option><option value="keyword">Keyword search</option><option value="hybrid">Combined search</option><option value="reranked">Combined search with refinement</option></select></label><label>Number of results<select value={topK} onChange={(event) => setTopK(Number(event.target.value))}>{[3,5,10,15].map((value) => <option value={value} key={value}>{value} passages</option>)}</select></label></div>}
+          {advanced && <div className="advanced-grid"><label>Search method<select value={mode} onChange={(event) => setMode(event.target.value)}><option value="semantic">Meaning-based search</option><option value="keyword">Keyword search</option><option value="hybrid">Combined search</option><option value="reranked">Combined search with refinement{rerankerEnabled ? '' : ' (reranker disabled)'}</option></select></label><label>Number of results<select value={topK} onChange={(event) => setTopK(Number(event.target.value))}>{[3,5,10,15].map((value) => <option value={value} key={value}>{value} passages</option>)}</select></label></div>}
           <button className="button primary run-button" onClick={runEvaluation} disabled={running}><Play size={16} />{running ? 'Running evaluation...' : 'Run evaluation'}</button>
           {running && <div className="progress-line"><span /></div>}
         </div>
@@ -60,10 +68,10 @@ export function EvaluationPage() {
             <>
               <div className="metric-grid evaluation-metrics">
                 {[
-                  ['recall@5', 'Source recall', 'How often relevant sources appeared in the top results.'],
-                  ['mrr', 'Result ranking', 'How quickly the first relevant source appeared.'],
-                  ['ndcg@5', 'Ranking quality', 'How useful the overall ranking was.'],
-                  ['unanswerable_behavior_correct', 'Missing-answer handling', 'How often the system handled questions without evidence correctly.'],
+                  [selected.metrics[`recall@${selected.top_k}`] !== undefined ? `recall@${selected.top_k}` : 'recall@5', `Source recall@${selected.top_k}`, 'How often relevant sources appeared in the top results (answerable only).'],
+                  ['mrr', 'Result ranking (MRR)', 'How highly the first relevant source was ranked.'],
+                  [selected.metrics[`ndcg@${selected.top_k}`] !== undefined ? `ndcg@${selected.top_k}` : 'ndcg@5', `Ranking quality (NDCG@${selected.top_k})`, 'Document-deduplicated ranking quality bounded between 0 and 1.'],
+                  [selected.metrics.unanswerable_accuracy !== undefined ? 'unanswerable_accuracy' : 'unanswerable_behavior_correct', 'Missing-answer handling', 'How often questions without supporting evidence were refused safely.'],
                 ].map(([key, label, explanation]) => <div className="metric-card small" key={key}><span>{label}</span><strong>{typeof metrics[key] === 'number' ? metrics[key].toFixed(3) : '—'}</strong><p>{explanation}</p></div>)}
               </div>
               <div className="answer-metrics"><div><strong>Measured in this run</strong><p>Retrieval metrics are calculated from source IDs or source documents.</p></div><div><strong>Automatic estimate</strong><p>Answer overlap and faithfulness fields are heuristics, not definitive factual accuracy.</p></div></div>

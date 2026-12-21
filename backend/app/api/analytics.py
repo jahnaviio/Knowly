@@ -1,5 +1,6 @@
-"""System health, status, configuration, and resource reporting routes."""
+"""System health, status, configuration, Ollama probe, and resource reporting routes."""
 
+import httpx
 from fastapi import APIRouter, Request
 
 router = APIRouter()
@@ -8,6 +9,32 @@ router = APIRouter()
 @router.get("/health")
 async def health():
     return {"status": "ok", "service": "knowly", "llm_required_for_answer_generation": True}
+
+
+@router.get("/ollama/health")
+async def ollama_health(request: Request):
+    settings = request.app.state.settings
+    base_url = settings.ollama_base_url.rstrip("/")
+    try:
+        response = httpx.get(f"{base_url}/api/tags", timeout=2.5)
+        response.raise_for_status()
+        data = response.json()
+        models = [item.get("name", "") for item in data.get("models", []) if isinstance(item, dict)]
+        target = settings.llm_model
+        model_available = any(name == target or name.startswith(f"{target}:") for name in models)
+        return {
+            "reachable": True,
+            "model": target,
+            "model_available": model_available,
+            "installed_models": models,
+        }
+    except Exception:
+        return {
+            "reachable": False,
+            "model": settings.llm_model,
+            "model_available": False,
+            "installed_models": [],
+        }
 
 
 @router.get("/system/status")

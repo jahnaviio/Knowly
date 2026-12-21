@@ -13,7 +13,7 @@ class AnswerGenerator:
         self.temperature = temperature
         self.max_tokens = max_tokens
 
-    def generate(self, question: str, chunks: list[dict]) -> dict:
+    def generate(self, question: str, chunks: list[dict], conversation_context: str = "") -> dict:
         start = perf_counter()
         if not chunks:
             return {
@@ -23,17 +23,28 @@ class AnswerGenerator:
                 "latency_ms": {"generation_ms": 0.0, "total_ms": (perf_counter() - start) * 1000},
             }
 
-        prompt = build_answer_prompt(question, chunks)
+        prompt = build_answer_prompt(question, chunks, conversation_context=conversation_context)
+        raw = ""
         try:
             raw, generation_ms = self.ollama.generate(prompt, self.temperature, self.max_tokens)
             parsed = json.loads(raw)
-            answer = str(parsed.get("answer", "")).strip()
+            if not isinstance(parsed, dict):
+                raise json.JSONDecodeError("Expected JSON object", raw, 0)
+            raw_answer = parsed.get("answer", "")
+            if isinstance(raw_answer, list):
+                answer = "\n".join(f"- {str(item).strip()}" for item in raw_answer if str(item).strip())
+            else:
+                answer = str(raw_answer).strip()
+            if not answer:
+                answer = "The model returned an empty answer."
             status = parsed.get("evidence_status", "supported")
             if status not in {"supported", "insufficient", "contradictory"}:
                 status = "supported"
             source_numbers = parsed.get("cited_source_numbers", [])
+            if not isinstance(source_numbers, list):
+                source_numbers = []
         except json.JSONDecodeError:
-            answer = raw if "raw" in locals() and raw.strip() else "The model returned an invalid response."
+            answer = "The model returned an improperly formatted response. Please try again."
             status = "error"
             source_numbers = []
             generation_ms = (perf_counter() - start) * 1000
@@ -48,7 +59,8 @@ class AnswerGenerator:
         citations = []
         seen = set()
         for number in source_numbers:
-            if not isinstance(number, int) or number < 1 or number > len(chunks):
+            # Guard against bool since isinstance(True, int) is True in Python.
+            if isinstance(number, bool) or not isinstance(number, int) or number < 1 or number > len(chunks):
                 continue
             chunk = chunks[number - 1]
             citation_key = (chunk["source_filename"], chunk.get("page_number"), chunk["chunk_id"])
@@ -67,4 +79,3 @@ class AnswerGenerator:
             "evidence_status": status,
             "latency_ms": {"generation_ms": generation_ms, "total_ms": (perf_counter() - start) * 1000},
         }
-

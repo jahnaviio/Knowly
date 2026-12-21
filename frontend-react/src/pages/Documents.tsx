@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Download, Eye, FileText, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react'
-import { api } from '../lib/api'
+import { api, apiBase } from '../lib/api'
 import type { DocumentRecord } from '../types'
 
 const categories = ['All', 'HR', 'Finance', 'Operations', 'IT', 'Technical', 'General']
@@ -14,6 +14,7 @@ export function DocumentsPage() {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('All')
   const [sort, setSort] = useState<'date' | 'name'>('date')
+  const [uploadCategory, setUploadCategory] = useState('General')
   const [uploading, setUploading] = useState(false)
   const [selected, setSelected] = useState<DocumentRecord | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<DocumentRecord | null>(null)
@@ -39,19 +40,39 @@ export function DocumentsPage() {
     setUploading(true)
     setError('')
     setNotice('')
+    let added = 0
+    let duplicates = 0
+    const failures: string[] = []
     for (const file of Array.from(files)) {
       const form = new FormData()
       form.append('file', file)
-      form.append('category', 'General')
+      form.append('category', uploadCategory)
       try {
         const result = await api<{ document: DocumentRecord; duplicate: boolean }>('/api/documents/upload', { method: 'POST', body: form })
-        setNotice(result.duplicate ? `${file.name} is already in the library.` : `${file.name} is ready to search.`)
+        if (result.duplicate) duplicates += 1
+        else added += 1
       } catch (reason) {
-        setError(reason instanceof Error ? reason.message : `${file.name} could not be uploaded.`)
+        const message = reason instanceof Error ? reason.message : 'Upload failed.'
+        failures.push(`${file.name}: ${message}`)
       }
     }
+    const parts: string[] = []
+    if (added) parts.push(`${added} document${added === 1 ? '' : 's'} ready to search`)
+    if (duplicates) parts.push(`${duplicates} duplicate${duplicates === 1 ? '' : 's'} skipped`)
+    if (parts.length) setNotice(parts.join(' · ') + '.')
+    if (failures.length) setError(failures.join(' | '))
     setUploading(false)
     load()
+  }
+
+  const changeCategory = async (documentId: string, nextCategory: string) => {
+    try {
+      await api(`/api/documents/${documentId}/category`, { method: 'PATCH', body: JSON.stringify({ category: nextCategory }) })
+      setNotice('Document category updated.')
+      load()
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'The category could not be updated.')
+    }
   }
 
   const loadDemo = async () => {
@@ -110,7 +131,10 @@ export function DocumentsPage() {
       <section className="upload-zone" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); void uploadFiles(event.dataTransfer.files) }} onClick={() => inputRef.current?.click()}>
         <input ref={inputRef} type="file" accept=".pdf,.txt,.docx" multiple hidden onChange={(event) => void uploadFiles(event.target.files)} />
         <div className="upload-icon"><Upload size={21} /></div>
-        <div><strong>{uploading ? 'Processing uploaded files' : 'Drop documents here or choose files'}</strong><p>PDF, TXT or DOCX · up to 25 MB per file</p></div>
+        <div><strong>{uploading ? 'Processing uploaded files' : 'Drop documents here or choose files'}</strong><p>PDF, TXT, or DOCX · up to 25 MB per file</p></div>
+        <select value={uploadCategory} onClick={(event) => event.stopPropagation()} onChange={(event) => setUploadCategory(event.target.value)} aria-label="Upload category">
+          {categories.slice(1).map((item) => <option key={item}>{item}</option>)}
+        </select>
       </section>
 
       <section className="library-panel">
@@ -125,7 +149,9 @@ export function DocumentsPage() {
             {visible.map((document) => (
               <div className="document-row" key={document.document_id}>
                 <button className="document-name" onClick={() => setSelected(document)}><div className="file-avatar"><FileText size={18} /></div><div><strong>{document.source_filename}</strong><span>{document.original_extension.toUpperCase().replace('.', '')}{document.page_count ? ` · ${document.page_count} pages` : ''}{document.file_size ? ` · ${formatBytes(document.file_size)}` : ''}</span></div></button>
-                <span>{document.category ?? 'General'}</span>
+                <select value={document.category ?? 'General'} onChange={(event) => void changeCategory(document.document_id, event.target.value)} aria-label={`Category for ${document.source_filename}`}>
+                  {categories.slice(1).map((item) => <option key={item}>{item}</option>)}
+                </select>
                 <span className={`status-badge ${document.ingestion_status}`}>{document.ingestion_status === 'indexed' ? 'Ready' : document.ingestion_status === 'failed' ? 'Failed' : 'Processing'}</span>
                 <span>{new Date(document.ingestion_timestamp).toLocaleDateString()}</span>
                 <div className="row-actions">
@@ -140,7 +166,7 @@ export function DocumentsPage() {
       </section>
 
       <Dialog.Root open={!!selected} onOpenChange={(open) => !open && setSelected(null)}><Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content">
-        {selected && <><div className="dialog-head"><div><span className="eyebrow">Document preview</span><Dialog.Title>{selected.source_filename}</Dialog.Title></div><Dialog.Close className="icon-button"><X size={18} /></Dialog.Close></div>{selected.ingestion_status === 'failed' ? <div className="notice error"><strong>Processing failed</strong><span>{selected.error ?? 'No readable text could be extracted.'}</span></div> : <><div className="preview-body">{selected.chunks?.length ? selected.chunks.slice(0, 8).map((chunk) => <p key={chunk.chunk_id}>{chunk.text}</p>) : <p>No text preview is available.</p>}</div><a className="button secondary" href={`http://127.0.0.1:8000/api/documents/${selected.document_id}/download`} target="_blank" rel="noreferrer"><Download size={16} />Download original</a></>}</>}
+        {selected && <><div className="dialog-head"><div><span className="eyebrow">Document preview</span><Dialog.Title>{selected.source_filename}</Dialog.Title></div><Dialog.Close className="icon-button"><X size={18} /></Dialog.Close></div>{selected.ingestion_status === 'failed' ? <div className="notice error"><strong>Processing failed</strong><span>{selected.error ?? 'No readable text could be extracted.'}</span></div> : <><div className="preview-body">{selected.chunks?.length ? selected.chunks.slice(0, 8).map((chunk) => <p key={chunk.chunk_id}>{chunk.text}</p>) : <p>No text preview is available.</p>}</div><a className="button secondary" href={`${apiBase}/api/documents/${selected.document_id}/download`} target="_blank" rel="noreferrer"><Download size={16} />Download original</a></>}</>}
       </Dialog.Content></Dialog.Portal></Dialog.Root>
 
       <Dialog.Root open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}><Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content small"><Dialog.Title>Delete document?</Dialog.Title><Dialog.Description>{deleteTarget?.source_filename} will be removed from the document library and search index.</Dialog.Description><div className="dialog-actions"><Dialog.Close className="button secondary">Cancel</Dialog.Close><button className="button danger-button" onClick={removeDocument}>Delete document</button></div></Dialog.Content></Dialog.Portal></Dialog.Root>

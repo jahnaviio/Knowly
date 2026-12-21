@@ -1,18 +1,47 @@
-"""Evaluation run, history, detail, and comparison routes."""
+"""Evaluation run, history, detail, dataset metadata, and comparison routes."""
+
+from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
 
+from ..evaluation.dataset import load_evaluation_dataset
 from ..evaluation.evaluator import EvaluationRunner
 from ..schemas.evaluation import EvaluationRequest
 
 router = APIRouter()
 
 
+@router.get("/datasets/demo")
+async def get_demo_dataset_info(request: Request):
+    settings = request.app.state.settings
+    dataset_path = settings.data_evaluation / "demo_dataset.json"
+    if not dataset_path.exists():
+        raise HTTPException(status_code=404, detail="Demo evaluation dataset not found")
+    records, dataset_version = load_evaluation_dataset(dataset_path)
+    docs = {
+        doc_id
+        for record in records
+        for doc_id in record.get("relevant_document_ids", [])
+        if doc_id
+    }
+    return {
+        "dataset_path": "demo_dataset.json",
+        "dataset_version": dataset_version,
+        "question_count": len(records),
+        "answerable_count": sum(1 for r in records if r.get("answerability") != "unanswerable"),
+        "unanswerable_count": sum(1 for r in records if r.get("answerability") == "unanswerable"),
+        "document_count": len(docs),
+    }
+
+
 @router.post("/run")
 async def run_evaluation(request: Request, payload: EvaluationRequest):
     settings = request.app.state.settings
     if payload.dataset_path:
-        candidate = (settings.data_evaluation / payload.dataset_path).resolve()
+        raw_path = Path(payload.dataset_path)
+        if raw_path.is_absolute():
+            raise HTTPException(status_code=400, detail="Dataset path must stay within data/evaluation")
+        candidate = (settings.data_evaluation / raw_path).resolve()
         if settings.data_evaluation.resolve() not in candidate.parents:
             raise HTTPException(status_code=400, detail="Dataset path must stay within data/evaluation")
         dataset_path = candidate

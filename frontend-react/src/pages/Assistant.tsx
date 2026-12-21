@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Menu, MoreHorizontal, Plus, Send, Trash2, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
@@ -45,6 +45,7 @@ export function AssistantPage() {
         let citations: QueryResponse['citations'] = []
         let retrieved: QueryResponse['retrieved_chunks'] = []
         try { citations = JSON.parse(message.citations) as QueryResponse['citations'] } catch { citations = [] }
+        try { retrieved = message.retrieved_chunks ? JSON.parse(message.retrieved_chunks) as QueryResponse['retrieved_chunks'] : [] } catch { retrieved = [] }
         return { role: message.role, content: message.content, citations, retrieved, evidenceStatus: message.evidence_status as QueryResponse['evidence_status'] | undefined }
       }))
       setHistoryOpen(false)
@@ -140,7 +141,7 @@ export function AssistantPage() {
   }
 
   const suggestions = documentCount && documentCount > 0
-    ? ['What is the company leave policy?', 'What employee benefits are available?', 'How do I request technical support?', 'What are the operations guidelines?']
+    ? ['Summarize the key policies in my documents.', 'What approval requirements are mentioned?', 'How do employees request help or support?', 'Which rules apply to remote work or security?']
     : []
 
   return (
@@ -160,7 +161,7 @@ export function AssistantPage() {
       {historyOpen && <button className="sidebar-backdrop" onClick={() => setHistoryOpen(false)} aria-label="Close conversation history" />}
 
       <section className="chat-panel">
-        <header className="chat-header"><button className="icon-button history-mobile" onClick={() => setHistoryOpen(true)}><Menu size={18} /></button><div><h1>{conversation?.title ?? 'Ask Knowly'}</h1><p>{documentCount === 0 ? 'Upload documents before asking' : 'Answers are based on your document library'}</p></div>{conversation && <div className="chat-header-actions"><button className="icon-button" title="Rename conversation" onClick={() => { setNewTitle(conversation.title); setRenameOpen(true) }}><MoreHorizontal size={18} /></button><button className="icon-button danger" title="Delete conversation" onClick={() => setDeleteOpen(true)}><Trash2 size={16} /></button></div>}</header>
+        <header className="chat-header"><button className="icon-button history-mobile" onClick={() => setHistoryOpen(true)}><Menu size={18} /></button><div><h1>{conversation?.title ?? 'Ask Knowly'}</h1><p>{documentCount === null ? 'Unable to reach document library' : documentCount === 0 ? 'Upload documents before asking' : 'Answers are based on your document library'}</p></div>{conversation && <div className="chat-header-actions"><button className="icon-button" title="Rename conversation" onClick={() => { setNewTitle(conversation.title); setRenameOpen(true) }}><MoreHorizontal size={18} /></button><button className="icon-button danger" title="Delete conversation" onClick={() => setDeleteOpen(true)}><Trash2 size={16} /></button></div>}</header>
 
         <div className="chat-scroll">
           {messages.length === 0 ? (
@@ -168,7 +169,7 @@ export function AssistantPage() {
               <div className="chat-empty-mark">K</div>
               <h2>{documentCount === 0 ? 'Upload documents to begin' : 'What would you like to know?'}</h2>
               <p>{documentCount === 0 ? 'Add documents to the library before asking a question.' : 'Ask a question about your uploaded documents.'}</p>
-              {documentCount === 0 ? <a className="button primary" href="/documents">Upload documents</a> : <div className="suggestions">{suggestions.map((item) => <button key={item} onClick={() => sendQuestion(item)}>{item}</button>)}</div>}
+              {documentCount === 0 ? <Link className="button primary" to="/documents">Upload documents</Link> : <div className="suggestions">{suggestions.map((item) => <button key={item} onClick={() => sendQuestion(item)}>{item}</button>)}</div>}
             </div>
           ) : (
             <div className="message-list">

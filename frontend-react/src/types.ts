@@ -38,6 +38,7 @@ export type ConversationMessage = {
   role: 'user' | 'assistant'
   content: string
   citations: string
+  retrieved_chunks?: string
   evidence_status?: string | null
   retrieval_mode?: string | null
   model?: string | null
@@ -65,6 +66,9 @@ export type EvaluationRun = {
   date: string
   status: string
   dataset_version: string
+  question_count?: number
+  answerable_count?: number
+  unanswerable_count?: number
   retrieval_strategy: string
   top_k: number
   metrics: Record<string, number>

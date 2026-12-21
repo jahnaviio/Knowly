@@ -2,6 +2,7 @@
 
 import json
 import platform
+import re
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,6 +13,8 @@ from ..optimization.latency import summarize_latency
 from .answer_metrics import evaluate_answer
 from .dataset import load_evaluation_dataset
 from .retrieval_metrics import aggregate_retrieval_metrics
+
+_SAFE_RUN_ID = re.compile(r"^[a-zA-Z0-9_-]{1,80}$")
 
 
 class EvaluationRunner:
@@ -31,8 +34,10 @@ class EvaluationRunner:
         return runs
 
     def get_run(self, run_id: str) -> dict | None:
-        path = self.runs_dir / f"{run_id}.json"
-        if not path.exists():
+        if not _SAFE_RUN_ID.match(run_id or ""):
+            return None
+        path = (self.runs_dir / f"{run_id}.json").resolve()
+        if self.runs_dir.resolve() not in path.parents or not path.exists():
             return None
         return json.loads(path.read_text(encoding="utf-8"))
 
@@ -46,6 +51,7 @@ class EvaluationRunner:
         retrieval_latencies = []
         generation_latencies = []
         answer_metrics = []
+        unanswerable_metrics = []
 
         for record in records:
             start = perf_counter()
@@ -62,23 +68,35 @@ class EvaluationRunner:
 
             metrics = evaluate_answer(record, answer_result["answer"], answer_result["citations"], answer_result["evidence_status"])
             answer_metrics.append(metrics)
+            if record.get("answerability") == "unanswerable":
+                unanswerable_metrics.append(float(metrics["unanswerable_behavior_correct"]))
             raw_results.append({
                 "question_id": record["question_id"],
                 "question": record["question"],
+                "answerability": record.get("answerability", "answerable"),
                 "retrieved_chunk_ids": [chunk["chunk_id"] for chunk in chunks],
+                "retrieved_documents": [chunk["source_filename"] for chunk in chunks],
                 "answer": answer_result["answer"],
                 "citations": answer_result["citations"],
                 "evidence_status": answer_result["evidence_status"],
+                "rerank_status": retrieval_info["rerank_status"],
                 "answer_metrics": metrics,
                 "latency_ms": end_to_end_latency,
             })
 
-        retrieval_metrics = aggregate_retrieval_metrics(records, retrieved_by_question, retrieved_documents_by_question)
+        retrieval_metrics = aggregate_retrieval_metrics(
+            records,
+            retrieved_by_question,
+            retrieved_documents_by_question,
+            top_k=top_k,
+        )
         aggregate_answer_metrics = {
             key: sum(float(item[key]) for item in answer_metrics) / len(answer_metrics)
             if answer_metrics else 0.0
             for key in ("reference_overlap_relevance", "correctness_approximation", "faithfulness_proxy", "citation_correct", "unanswerable_behavior_correct")
         }
+        if unanswerable_metrics:
+            aggregate_answer_metrics["unanswerable_accuracy"] = sum(unanswerable_metrics) / len(unanswerable_metrics)
 
         try:
             import psutil
@@ -88,16 +106,24 @@ class EvaluationRunner:
             memory_gb = None
             cpu_count = None
 
+        reranker_enabled = bool(getattr(self.services.reranker, "enabled", False))
         run = {
             "run_id": run_id,
             "date": datetime.now(timezone.utc).isoformat(),
             "status": "completed",
             "dataset_version": dataset_version,
+            "question_count": len(records),
+            "answerable_count": sum(1 for r in records if r.get("answerability") != "unanswerable"),
+            "unanswerable_count": len(unanswerable_metrics),
             "retrieval_strategy": retrieval_mode,
             "top_k": top_k,
             "chunk_configuration": {"chunk_size": self.settings.chunk_size, "chunk_overlap": self.settings.chunk_overlap},
             "embedding_model": self.settings.embedding_model,
-            "reranker_configuration": {"enabled": retrieval_mode == "reranked", "model": self.settings.reranker_model},
+            "reranker_configuration": {
+                "requested": retrieval_mode == "reranked",
+                "enabled": reranker_enabled,
+                "model": self.settings.reranker_model,
+            },
             "generation_model": self.settings.llm_model,
             "hardware_software": {
                 "platform": platform.platform(),

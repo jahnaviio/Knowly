@@ -1,14 +1,27 @@
-"""Focused FastAPI route tests using mocked local application services."""
+"""Focused FastAPI route tests using isolated temporary storage."""
 
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.app.config import Settings
 from backend.app.main import app
+from backend.app.persistence import AppPersistence
+from backend.app.services import AppServices
 
 
 @pytest.fixture
-def client():
+def client(tmp_path):
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        storage_dir=tmp_path / "storage",
+        data_raw=tmp_path / "data" / "raw",
+        data_processed=tmp_path / "data" / "processed",
+        data_evaluation=tmp_path / "data" / "evaluation",
+    )
     with TestClient(app) as test_client:
+        app.state.settings = settings
+        app.state.services = AppServices(settings)
+        app.state.persistence = AppPersistence(settings.storage_dir / "knowly.db")
         yield test_client
 
 
@@ -40,6 +53,17 @@ def test_conversation_api_round_trip(client):
     assert renamed.status_code == 200
     assert renamed.json()["title"] == "Employee benefits"
 
+    blank_rename = client.patch(f"/api/conversations/{conversation['id']}", json={"title": "   "})
+    assert blank_rename.status_code == 422
+
     deleted = client.delete(f"/api/conversations/{conversation['id']}")
     assert deleted.status_code == 200
     assert deleted.json()["deleted"] is True
+
+
+def test_ollama_health_endpoint_structured(client):
+    response = client.get("/api/ollama/health")
+    assert response.status_code == 200
+    body = response.json()
+    assert "reachable" in body
+    assert "model_available" in body
