@@ -39,7 +39,11 @@ def _split_atomic(text: str, chunk_size: int) -> list[str]:
         if len(segment) <= chunk_size:
             return [segment]
         if sep_index >= len(separators):
-            return [segment[i:i + chunk_size].strip() for i in range(0, len(segment), chunk_size) if segment[i:i + chunk_size].strip()]
+            return [
+                segment[i:i + chunk_size].strip()
+                for i in range(0, len(segment), chunk_size)
+                if segment[i:i + chunk_size].strip()
+            ]
 
         sep = separators[sep_index]
         parts = segment.split(sep)
@@ -76,18 +80,50 @@ def _split_atomic(text: str, chunk_size: int) -> list[str]:
     return _recursive_split(text, 0)
 
 
-def _trim_overlap_prefix(text: str, overlap: int) -> str:
-    """Take up to `overlap` trailing characters starting on a clean word boundary."""
-    if overlap <= 0 or len(text) <= overlap:
-        return text if overlap > 0 else ""
-    tail = text[-overlap:]
-    # Avoid starting overlap mid-word by advancing to the first whitespace boundary.
-    match = re.search(r"\s+(\S.*)", tail, flags=re.DOTALL)
-    if match:
-        tail = match.group(1)
-    # Strip stray leading punctuation if a sentence ended right inside the overlap window.
-    tail = re.sub(r"^[\.,;:\!\?\)\]\s]+", "", tail).strip()
-    return tail
+def _pack_units_greedy(text: str, chunk_size: int) -> list[str]:
+    """Pack paragraphs greedily up to chunk_size without slicing across paragraph/sentence boundaries."""
+    paragraphs = [p.strip() for p in text.split("\n\n") if p.strip()]
+    units: list[str] = []
+    for para in paragraphs:
+        if len(para) <= chunk_size:
+            units.append(para)
+        else:
+            units.extend(_split_atomic(para, chunk_size))
+
+    merged: list[str] = []
+    current = ""
+    for unit in units:
+        joiner = "\n\n" if ("\n" in unit or len(unit) > 80) else "\n"
+        candidate = unit if not current else f"{current}{joiner}{unit}"
+        if len(candidate) <= chunk_size:
+            current = candidate
+        else:
+            if current:
+                merged.append(current.strip())
+            current = unit
+    if current:
+        merged.append(current.strip())
+    return merged
+
+
+def _trailing_full_sentence(text: str, max_chars: int) -> str:
+    """Return the last complete prose sentence (ending in . ! ?) fitting within max_chars.
+
+    Never returns mid-word fragments, mid-sentence tails, or short heading lines.
+    """
+    if max_chars <= 0:
+        return ""
+    sentences = [
+        s.strip()
+        for s in re.split(r"(?<=[.!?])\s+", text.strip())
+        if s.strip() and re.search(r"[.!?]$", s.strip())
+    ]
+    if not sentences:
+        return ""
+    last = sentences[-1]
+    if len(last) <= max_chars:
+        return last
+    return ""
 
 
 def chunk_pages(
@@ -108,7 +144,7 @@ def chunk_pages(
         text = clean_text(page.text)
         if not text:
             continue
-        base_pieces = _split_atomic(text, chunk_size)
+        base_pieces = _pack_units_greedy(text, chunk_size)
         previous_piece = ""
         for piece in base_pieces:
             piece = clean_text(piece)
@@ -116,18 +152,11 @@ def chunk_pages(
                 continue
             combined = piece
             if previous_piece and chunk_overlap > 0:
-                overlap_text = _trim_overlap_prefix(previous_piece, chunk_overlap)
-                if overlap_text and not piece.startswith(overlap_text):
-                    candidate = clean_text(f"{overlap_text}\n{piece}")
+                overlap_sentence = _trailing_full_sentence(previous_piece, chunk_overlap)
+                if overlap_sentence and not piece.startswith(overlap_sentence):
+                    candidate = clean_text(f"{overlap_sentence}\n{piece}")
                     if len(candidate) <= chunk_size:
                         combined = candidate
-                    else:
-                        # Shrink overlap gracefully so chunk_size stays bounded.
-                        remaining = chunk_size - len(piece) - 1
-                        if remaining > 15:
-                            shorter = _trim_overlap_prefix(previous_piece, remaining)
-                            if shorter and not piece.startswith(shorter):
-                                combined = clean_text(f"{shorter}\n{piece}")
             chunk_index = len(chunks)
             chunk_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{document_id}:{chunk_index}:{combined}"))
             chunks.append(

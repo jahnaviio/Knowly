@@ -11,7 +11,8 @@ class HybridRetriever:
 
     def retrieve(self, question: str, top_k: int) -> tuple[list[dict], dict[str, float]]:
         start = perf_counter()
-        candidate_limit = max(top_k * 2, top_k)
+        # Use a deeper internal candidate pool before RRF fusion while still returning only top_k.
+        candidate_limit = max(top_k * 4, 20)
         semantic_results, semantic_ms = self.semantic.retrieve(question, candidate_limit)
         keyword_results, keyword_ms = self.keyword.retrieve(question, candidate_limit)
 
