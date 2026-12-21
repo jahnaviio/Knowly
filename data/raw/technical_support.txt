@@ -1,0 +1,7 @@
+Northstar Fictional Company — Technical Support Procedure
+
+The support team receives incidents through the internal service desk. Severity 1 incidents require acknowledgement within 15 minutes and escalation to the incident commander.
+
+First-line support must collect the affected system, business impact, error message, and first observed time. If troubleshooting exceeds 30 minutes without a result, the case must be escalated to the engineering on-call team.
+
+The incident record must include resolution steps and a root-cause summary before closure.

@@ -1,0 +1,7 @@
+Northstar Fictional Company — IT Security Policy
+
+Employees must use multifactor authentication for remote access and company account access. Passwords must be at least 14 characters and must not be reused across services.
+
+Personal devices may access approved internal resources only through the managed secure workspace. USB storage devices are prohibited unless approved by IT Security.
+
+A suspected phishing message should be reported using the built-in reporting control within 30 minutes of discovery.

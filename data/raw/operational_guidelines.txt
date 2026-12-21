@@ -1,0 +1,7 @@
+Northstar Fictional Company — Operational Guidelines
+
+Production changes require an owner, a rollback plan, a change window, and approval from the responsible service owner. Emergency changes may bypass pre-approval but require retrospective review within one business day.
+
+On-call handovers include active incidents, unresolved risks, recent changes, and scheduled maintenance. Handover notes must be stored in the operations knowledge repository.
+
+Quarterly continuity exercises test backup recovery, incident communication, and escalation paths.

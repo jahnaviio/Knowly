@@ -1,0 +1,68 @@
+{
+  "dataset_version": "demo-v1",
+  "records": [
+    {
+      "question_id": "leave-001",
+      "question": "How many paid vacation days are available during an employee's first year?",
+      "reference_answer": "Employees receive 15 paid vacation days in their first year.",
+      "relevant_document_ids": ["HR Leave Policy"],
+      "relevant_chunk_ids": [],
+      "question_category": "direct",
+      "answerability": "answerable"
+    },
+    {
+      "question_id": "leave-002",
+      "question": "What notice period applies to planned time off?",
+      "reference_answer": "Planned leave requests must be submitted at least 10 working days before the absence.",
+      "relevant_document_ids": ["HR Leave Policy"],
+      "relevant_chunk_ids": [],
+      "question_category": "paraphrased",
+      "answerability": "answerable"
+    },
+    {
+      "question_id": "benefits-001",
+      "question": "When does health coverage begin for a full-time employee?",
+      "reference_answer": "Medical, dental, and vision coverage begins on the first day of the month after the employee's start date.",
+      "relevant_document_ids": ["Employee Benefits Policy"],
+      "relevant_chunk_ids": [],
+      "question_category": "direct",
+      "answerability": "answerable"
+    },
+    {
+      "question_id": "security-001",
+      "question": "Which controls are required for remote account access?",
+      "reference_answer": "Remote and company account access require multifactor authentication.",
+      "relevant_document_ids": ["IT Security Policy"],
+      "relevant_chunk_ids": [],
+      "question_category": "terminology",
+      "answerability": "answerable"
+    },
+    {
+      "question_id": "support-001",
+      "question": "What information and escalation timing are required for a support incident?",
+      "reference_answer": "The support record should contain the affected system, business impact, error message, and first observed time; if troubleshooting does not produce a result within 30 minutes, escalate to the engineering on-call team.",
+      "relevant_document_ids": ["Technical Support Procedure"],
+      "relevant_chunk_ids": [],
+      "question_category": "cross-detail",
+      "answerability": "answerable"
+    },
+    {
+      "question_id": "operations-001",
+      "question": "What must a production change include?",
+      "reference_answer": "A production change requires an owner, rollback plan, change window, and approval from the responsible service owner.",
+      "relevant_document_ids": ["Operational Guidelines"],
+      "relevant_chunk_ids": [],
+      "question_category": "direct",
+      "answerability": "answerable"
+    },
+    {
+      "question_id": "unanswerable-001",
+      "question": "What is Northstar's executive bonus policy?",
+      "reference_answer": "The sample documents do not contain an executive bonus policy, so this cannot be answered from the provided evidence.",
+      "relevant_document_ids": [],
+      "relevant_chunk_ids": [],
+      "question_category": "unanswerable",
+      "answerability": "unanswerable"
+    }
+  ]
+}

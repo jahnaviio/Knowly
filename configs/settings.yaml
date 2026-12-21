@@ -1,0 +1,38 @@
+app:
+  name: knowly
+  env: development
+  host: 127.0.0.1
+  port: 8000
+  log_level: INFO
+
+paths:
+  data_raw: data/raw
+  data_processed: data/processed
+  data_evaluation: data/evaluation
+  storage: storage
+
+ingestion:
+  chunk_size: 512
+  chunk_overlap: 64
+
+retrieval:
+  mode: hybrid # semantic | keyword | hybrid
+  top_k: 5
+  semantic_weight: 0.7
+  keyword_weight: 0.3
+  rrf_k: 60
+  use_reranker: false
+
+generation:
+  provider: ollama
+  base_url: http://127.0.0.1:11434
+  model: llama3.2:3b
+  temperature: 0.0
+  max_tokens: 512
+
+embeddings:
+  model: sentence-transformers/all-MiniLM-L6-v2
+
+optimization:
+  enable_cache: false
+  cache_ttl_seconds: 3600
