@@ -30,6 +30,17 @@ async def create_conversation(request: Request, payload: CreateConversationReque
     return conversation
 
 
+@router.get("/preferences/current")
+async def get_preferences(request: Request):
+    return {"preferences": request.app.state.persistence.get_preferences()}
+
+
+@router.put("/preferences/current")
+async def set_preferences(request: Request, payload: PreferencesRequest):
+    preferences = request.app.state.persistence.set_preferences(payload.preferences)
+    return {"preferences": preferences}
+
+
 @router.get("/{conversation_id}")
 async def get_conversation(request: Request, conversation_id: str):
     conversation = request.app.state.persistence.get_conversation(conversation_id)
@@ -40,7 +51,10 @@ async def get_conversation(request: Request, conversation_id: str):
 
 @router.patch("/{conversation_id}")
 async def rename_conversation(request: Request, conversation_id: str, payload: RenameConversationRequest):
-    conversation = request.app.state.persistence.rename_conversation(conversation_id, payload.title)
+    try:
+        conversation = request.app.state.persistence.rename_conversation(conversation_id, payload.title)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     if not conversation:
         raise HTTPException(status_code=404, detail="Conversation not found")
     return conversation
@@ -52,14 +66,3 @@ async def delete_conversation(request: Request, conversation_id: str):
     if not deleted:
         raise HTTPException(status_code=404, detail="Conversation not found")
     return {"deleted": True, "conversation_id": conversation_id}
-
-
-@router.get("/preferences/current")
-async def get_preferences(request: Request):
-    return {"preferences": request.app.state.persistence.get_preferences()}
-
-
-@router.put("/preferences/current")
-async def set_preferences(request: Request, payload: PreferencesRequest):
-    preferences = request.app.state.persistence.set_preferences(payload.preferences)
-    return {"preferences": preferences}

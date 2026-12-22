@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import uuid
 from datetime import datetime, timezone
@@ -18,6 +19,7 @@ class AppPersistence:
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.db_path, timeout=10)
         connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
         return connection
 
     def _initialize(self) -> None:
@@ -36,6 +38,8 @@ class AppPersistence:
                     role TEXT NOT NULL,
                     content TEXT NOT NULL,
                     citations TEXT NOT NULL DEFAULT '[]',
+                    retrieved_chunks TEXT NOT NULL DEFAULT '[]',
+                    contradiction TEXT DEFAULT NULL,
                     evidence_status TEXT,
                     retrieval_mode TEXT,
                     model TEXT,
@@ -50,6 +54,12 @@ class AppPersistence:
                     updated_at TEXT NOT NULL
                 );
             """)
+            # Safe in-place migration for existing databases created before retrieved_chunks existed.
+            cols = {row["name"] for row in connection.execute("PRAGMA table_info(messages)").fetchall()}
+            if "retrieved_chunks" not in cols:
+                connection.execute("ALTER TABLE messages ADD COLUMN retrieved_chunks TEXT NOT NULL DEFAULT '[]'")
+            if "contradiction" not in cols:
+                connection.execute("ALTER TABLE messages ADD COLUMN contradiction TEXT DEFAULT NULL")
 
     @staticmethod
     def _now() -> str:
@@ -93,13 +103,13 @@ class AppPersistence:
         role: str,
         content: str,
         citations: list[dict] | None = None,
+        retrieved_chunks: list[dict] | None = None,
+        contradiction: dict | None = None,
         evidence_status: str | None = None,
         retrieval_mode: str | None = None,
         model: str | None = None,
         latency_ms: dict[str, float] | None = None,
     ) -> dict:
-        import json
-
         message_id = str(uuid.uuid4())
         now = self._now()
         with self._connect() as connection:
@@ -111,9 +121,9 @@ class AppPersistence:
             connection.execute(
                 """
                 INSERT INTO messages(
-                    id, conversation_id, role, content, citations, evidence_status,
-                    retrieval_mode, model, latency_ms, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    id, conversation_id, role, content, citations, retrieved_chunks, contradiction,
+                    evidence_status, retrieval_mode, model, latency_ms, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     message_id,
@@ -121,6 +131,8 @@ class AppPersistence:
                     role,
                     content,
                     json.dumps(citations or [], ensure_ascii=False),
+                    json.dumps(retrieved_chunks or [], ensure_ascii=False),
+                    json.dumps(contradiction, ensure_ascii=False) if contradiction else None,
                     evidence_status,
                     retrieval_mode,
                     model,
@@ -142,17 +154,22 @@ class AppPersistence:
         return self.get_conversation(conversation_id)["messages"][-1]
 
     def rename_conversation(self, conversation_id: str, title: str) -> dict | None:
+        cleaned = title.strip()
+        if not cleaned:
+            raise ValueError("Conversation title cannot be blank")
         now = self._now()
         with self._connect() as connection:
-            connection.execute(
+            cursor = connection.execute(
                 "UPDATE conversations SET title = ?, updated_at = ? WHERE id = ?",
-                (title.strip() or "Untitled conversation", now, conversation_id),
+                (cleaned, now, conversation_id),
             )
+            if cursor.rowcount == 0:
+                return None
         return self.get_conversation(conversation_id)
 
     def delete_conversation(self, conversation_id: str) -> bool:
         with self._connect() as connection:
-            cursor = connection.execute(
+            connection.execute(
                 "DELETE FROM messages WHERE conversation_id = ?", (conversation_id,)
             )
             cursor = connection.execute(
@@ -166,8 +183,6 @@ class AppPersistence:
         return {row["key"]: row["value"] for row in rows}
 
     def set_preferences(self, preferences: dict[str, Any]) -> dict[str, str]:
-        import json
-
         now = self._now()
         with self._connect() as connection:
             for key, value in preferences.items():

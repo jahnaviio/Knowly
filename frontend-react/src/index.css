@@ -36,6 +36,18 @@
   --shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
 }
 
+:root[data-theme="dark"] .notice.error,
+:root[data-theme="dark"] .chat-error { border-color: #6b3438; background: #2c191c; color: #f6b3b3; }
+:root[data-theme="dark"] .notice.success { border-color: #2c5b4b; background: #142823; color: #9de2c8; }
+:root[data-theme="dark"] .notice.warning { border-color: #6b562d; background: #2b2314; color: #f0d394; }
+:root[data-theme="dark"] .status-badge { background: #243341; color: #c7d6e4; }
+:root[data-theme="dark"] .status-badge.indexed { background: #163029; color: #8ad8bf; }
+:root[data-theme="dark"] .status-badge.failed { background: #331c20; color: #f5aaaa; }
+:root[data-theme="dark"] .metric-icon.teal,
+:root[data-theme="dark"] .file-avatar.conversation { background: #17302c; color: #8ad8bf; }
+:root[data-theme="dark"] .metric-icon.amber { background: #302514; color: #e9b971; }
+:root[data-theme="dark"] .onboarding { border-color: #29466d; }
+
 * { box-sizing: border-box; }
 html, body, #root { min-width: 320px; min-height: 100%; margin: 0; }
 body { background: var(--canvas); }
@@ -213,6 +225,20 @@ select, .dialog-input, .number-input { height: 38px; border: 1px solid var(--bor
 .source-block details { border: 1px solid var(--border); border-radius: 8px; margin-top: 5px; background: var(--surface-subtle); }
 .source-block summary { cursor: pointer; padding: 9px 10px; font-size: 12px; }
 .source-block details p { padding: 0 10px 10px; color: var(--text-muted); font-size: 12px; }
+.contradiction-card { border: 1px solid #ead9af; border-radius: 10px; background: #fffaf0; color: #5f4a21; padding: 14px; }
+.contradiction-head { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #8a5b14; margin-bottom: 6px; }
+.contradiction-summary { margin: 0 0 10px; font-size: 13px; line-height: 1.55; }
+.contradiction-statements { display: grid; gap: 8px; }
+.contradiction-statement { border: 1px solid #ead9af; border-radius: 8px; background: #ffffff; padding: 10px 12px; }
+.contradiction-statement strong { display: block; font-size: 12px; color: #25364a; margin-bottom: 4px; }
+.contradiction-statement p { margin: 0; font-size: 13px; line-height: 1.55; color: #25364a; }
+.contradiction-note { margin: 10px 0 0; font-size: 12px; color: #7a6132; }
+:root[data-theme="dark"] .contradiction-card { border-color: #6b562d; background: #2b2314; color: #f0d394; }
+:root[data-theme="dark"] .contradiction-head { color: #f4c86d; }
+:root[data-theme="dark"] .contradiction-statement { border-color: #5c4b2a; background: #1e1910; }
+:root[data-theme="dark"] .contradiction-statement strong,
+:root[data-theme="dark"] .contradiction-statement p { color: #edf3f8; }
+:root[data-theme="dark"] .contradiction-note { color: #e6c67e; }
 .typing { height: 32px; display: flex; align-items: center; gap: 4px; }
 .typing span { width: 6px; height: 6px; border-radius: 50%; background: #8fa1b2; animation: bounce 1s infinite alternate; }
 .typing span:nth-child(2) { animation-delay: 0.15s; }.typing span:nth-child(3) { animation-delay: 0.3s; }

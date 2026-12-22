@@ -16,8 +16,8 @@ export function InsightsPage() {
   }, [])
 
   const filtered = useMemo(() => strategy === 'All' ? runs : runs.filter((run) => run.retrieval_strategy === strategy), [runs, strategy])
-  const chartData = filtered.map((run) => ({
-    name: run.retrieval_strategy,
+  const chartData = filtered.map((run, index) => ({
+    name: `${run.retrieval_strategy} (k=${run.top_k} #${index + 1})`,
     recall: Number(run.metrics['recall@5'] ?? 0),
     ranking: Number(run.metrics.mrr ?? 0),
     p50: Number(run.latency?.end_to_end?.p50_ms ?? 0),
@@ -56,8 +56,36 @@ export function InsightsPage() {
 }
 
 function toCsv(runs: EvaluationRun[]) {
-  const keys = ['run_id','date','retrieval_strategy','top_k','status']
-  const rows = runs.map((run) => [run.run_id, run.date, run.retrieval_strategy, run.top_k, run.status].map((value) => `"${String(value).replaceAll('"', '""')}"`).join(','))
+  const keys = [
+    'run_id',
+    'date',
+    'retrieval_strategy',
+    'top_k',
+    'status',
+    'recall@5',
+    'mrr',
+    'ndcg@5',
+    'citation_correct',
+    'unanswerable_behavior_correct',
+    'p50_ms',
+    'p95_ms',
+    'mean_ms',
+  ]
+  const rows = runs.map((run) => [
+    run.run_id,
+    run.date,
+    run.retrieval_strategy,
+    run.top_k,
+    run.status,
+    run.metrics['recall@5'] ?? '',
+    run.metrics.mrr ?? '',
+    run.metrics['ndcg@5'] ?? '',
+    run.metrics.citation_correct ?? '',
+    run.metrics.unanswerable_behavior_correct ?? '',
+    run.latency?.end_to_end?.p50_ms ?? '',
+    run.latency?.end_to_end?.p95_ms ?? '',
+    run.latency?.end_to_end?.mean_ms ?? '',
+  ].map((value) => `"${String(value).replaceAll('"', '""')}"`).join(','))
   return [keys.join(','), ...rows].join('\n')
 }
 

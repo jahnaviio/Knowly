@@ -36,13 +36,17 @@ class AppServices:
             timings = {"retrieval_ms": retrieval_ms, "rerank_ms": 0.0}
             rerank_status = "disabled"
         elif mode in {"hybrid", "reranked"}:
-            chunks, timings = self.hybrid.retrieve(question, top_k if mode == "hybrid" else self.settings.reranker_top_k)
+            # When reranker is disabled, retrieve top_k directly so fallback matches hybrid deterministically.
+            candidate_k = self.settings.reranker_top_k if (mode == "reranked" and self.reranker.enabled) else top_k
+            chunks, timings = self.hybrid.retrieve(question, candidate_k)
             rerank_status = "disabled"
             if mode == "reranked":
                 chunks, rerank_info = self.reranker.rerank(question, chunks)
                 chunks = chunks[:top_k]
                 rerank_status = rerank_info["rerank_status"]
                 timings["rerank_ms"] = rerank_info["rerank_ms"]
+            else:
+                timings["rerank_ms"] = 0.0
         else:
             raise ValueError(f"Unknown retrieval mode: {mode}")
 

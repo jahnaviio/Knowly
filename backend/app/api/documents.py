@@ -1,7 +1,5 @@
 """Document upload, listing, retrieval, deletion, and re-ingestion routes."""
 
-from pathlib import Path
-
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -19,7 +17,8 @@ async def upload_document(request: Request, file: UploadFile = File(...), catego
     content = await file.read()
     record = request.app.state.services.indexer.ingest_bytes(filename, content, category)
     if record["ingestion_status"] == "failed":
-        raise HTTPException(status_code=422, detail={"message": "Document ingestion failed", "error": record["error"]})
+        status_code = 400 if "traversal" in (record.get("error") or "").lower() or "invalid filename" in (record.get("error") or "").lower() else 422
+        raise HTTPException(status_code=status_code, detail={"message": record["error"] or "Document ingestion failed", "error": record["error"]})
     return {"document": record, "chunk_count": record["chunk_count"], "duplicate": record.get("duplicate", False)}
 
 
@@ -45,21 +44,26 @@ async def get_document(request: Request, document_id: str):
 
 @router.patch("/{document_id}/category")
 async def update_category(request: Request, document_id: str, payload: CategoryRequest):
-    record = request.app.state.services.indexer.get_document(document_id)
+    indexer = request.app.state.services.indexer
+    record = indexer.get_document(document_id)
     if not record:
         raise HTTPException(status_code=404, detail="Document not found")
     record["category"] = payload.category.strip() or "General"
-    request.app.state.services.indexer.registry[document_id] = record
-    request.app.state.services.indexer._save_registry()
+    indexer.registry[document_id] = record
+    indexer._save_registry()
     return record
 
 
 @router.get("/{document_id}/download")
 async def download_document(request: Request, document_id: str):
-    record = request.app.state.services.indexer.get_document(document_id)
+    indexer = request.app.state.services.indexer
+    record = indexer.get_document(document_id)
     if not record:
         raise HTTPException(status_code=404, detail="Document not found")
-    source_path = request.app.state.settings.data_raw / record["source_filename"]
+    try:
+        source_path = indexer.get_raw_path(record)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid source file path") from exc
     if not source_path.exists():
         raise HTTPException(status_code=404, detail="Source file is unavailable")
     return FileResponse(source_path, filename=record["source_filename"])
@@ -81,7 +85,11 @@ async def load_demo(request: Request):
             continue
         record = indexer.ingest_bytes(source.name, source.read_bytes(), demo_categories[source.name])
         results.append(record)
-    return {"loaded": sum(1 for item in results if item.get("ingestion_status") == "indexed"), "duplicates": sum(1 for item in results if item.get("duplicate")), "documents": results}
+    return {
+        "loaded": sum(1 for item in results if item.get("ingestion_status") == "indexed" and not item.get("duplicate")),
+        "duplicates": sum(1 for item in results if item.get("duplicate")),
+        "documents": results,
+    }
 
 
 @router.delete("/{document_id}")

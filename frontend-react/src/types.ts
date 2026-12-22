@@ -32,12 +32,28 @@ export type ConversationSummary = {
   updated_at: string
 }
 
+export type ContradictionStatement = {
+  source_filename: string
+  page_number?: number | null
+  section?: string | null
+  chunk_id: string
+  excerpt: string
+}
+
+export type ContradictionDetails = {
+  detected: boolean
+  summary: string
+  statements: ContradictionStatement[]
+}
+
 export type ConversationMessage = {
   id: string
   conversation_id: string
   role: 'user' | 'assistant'
   content: string
   citations: string
+  retrieved_chunks?: string
+  contradiction?: string | null
   evidence_status?: string | null
   retrieval_mode?: string | null
   model?: string | null
@@ -56,6 +72,7 @@ export type QueryResponse = {
   retrieval_mode: string
   evidence_status: 'supported' | 'insufficient' | 'contradictory' | 'error'
   confidence: 'measured' | 'not_measured'
+  contradiction?: ContradictionDetails | null
   latency_ms: Record<string, number>
   model: string
 }
@@ -65,6 +82,9 @@ export type EvaluationRun = {
   date: string
   status: string
   dataset_version: string
+  question_count?: number
+  answerable_count?: number
+  unanswerable_count?: number
   retrieval_strategy: string
   top_k: number
   metrics: Record<string, number>
