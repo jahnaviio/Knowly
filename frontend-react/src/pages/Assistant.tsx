@@ -1,13 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
-import { Menu, MoreHorizontal, Plus, Send, Trash2, X } from 'lucide-react'
+import { AlertTriangle, Menu, MoreHorizontal, Plus, Send, Trash2, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { api } from '../lib/api'
-import type { Conversation, ConversationSummary, QueryResponse } from '../types'
+import type { ContradictionDetails, Conversation, ConversationSummary, QueryResponse } from '../types'
 
-type ChatMessage = { role: 'user' | 'assistant'; content: string; citations?: QueryResponse['citations']; retrieved?: QueryResponse['retrieved_chunks']; evidenceStatus?: QueryResponse['evidence_status'] }
+type ChatMessage = {
+  role: 'user' | 'assistant'
+  content: string
+  citations?: QueryResponse['citations']
+  retrieved?: QueryResponse['retrieved_chunks']
+  evidenceStatus?: QueryResponse['evidence_status']
+  contradiction?: ContradictionDetails | null
+}
 
 export function AssistantPage() {
   const location = useLocation()
@@ -46,7 +53,9 @@ export function AssistantPage() {
         let retrieved: QueryResponse['retrieved_chunks'] = []
         try { citations = JSON.parse(message.citations) as QueryResponse['citations'] } catch { citations = [] }
         try { retrieved = message.retrieved_chunks ? JSON.parse(message.retrieved_chunks) as QueryResponse['retrieved_chunks'] : [] } catch { retrieved = [] }
-        return { role: message.role, content: message.content, citations, retrieved, evidenceStatus: message.evidence_status as QueryResponse['evidence_status'] | undefined }
+        let contradiction: ContradictionDetails | null = null
+        try { contradiction = message.contradiction ? JSON.parse(message.contradiction) as ContradictionDetails : null } catch { contradiction = null }
+        return { role: message.role, content: message.content, citations, retrieved, evidenceStatus: message.evidence_status as QueryResponse['evidence_status'] | undefined, contradiction }
       }))
       setHistoryOpen(false)
     } catch (reason) {
@@ -105,7 +114,7 @@ export function AssistantPage() {
 
     try {
       const result = await api<QueryResponse>('/api/query', { method: 'POST', body: JSON.stringify({ question: content, mode: searchMode, top_k: topK, include_evidence: true, conversation_id: active.id }) })
-      setMessages((current) => [...current, { role: 'assistant', content: result.answer, citations: result.citations, retrieved: result.retrieved_chunks, evidenceStatus: result.evidence_status }])
+      setMessages((current) => [...current, { role: 'assistant', content: result.answer, citations: result.citations, retrieved: result.retrieved_chunks, evidenceStatus: result.evidence_status, contradiction: result.contradiction ?? null }])
       await loadConversations()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Knowly could not answer this question.')
@@ -177,7 +186,32 @@ export function AssistantPage() {
                 <div className={`message ${message.role}`} key={`${message.role}-${index}`}>
                   {message.role === 'assistant' && <div className="assistant-avatar">K</div>}
                   <div className="message-body">
-                    {message.role === 'assistant' ? <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown> : <p>{message.content}</p>}
+                    {message.role === 'assistant' && message.evidenceStatus === 'contradictory' && message.contradiction?.detected ? (
+                      <div className="contradiction-card" role="alert">
+                        <div className="contradiction-head">
+                          <AlertTriangle size={16} />
+                          <span>Contradictory evidence</span>
+                        </div>
+                        <p className="contradiction-summary">{message.contradiction.summary}</p>
+                        <div className="contradiction-statements">
+                          {message.contradiction.statements.map((stmt) => (
+                            <div className="contradiction-statement" key={stmt.chunk_id}>
+                              <strong>
+                                {stmt.source_filename}
+                                {stmt.page_number ? ` · Page ${stmt.page_number}` : ''}
+                                {stmt.section ? ` · ${stmt.section}` : ''}
+                              </strong>
+                              <p>{stmt.excerpt}</p>
+                            </div>
+                          ))}
+                        </div>
+                        <p className="contradiction-note">Review both sources to confirm which policy applies.</p>
+                      </div>
+                    ) : message.role === 'assistant' ? (
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
+                    ) : (
+                      <p>{message.content}</p>
+                    )}
                     {message.citations && message.citations.length > 0 && <div className="source-block"><span>Sources</span>{message.citations.map((citation) => <details key={citation.chunk_id}><summary>{citation.source_filename}{citation.page_number ? ` · Page ${citation.page_number}` : ''}</summary><p>{message.retrieved?.find((chunk) => chunk.chunk_id === citation.chunk_id)?.text ?? 'Supporting passage unavailable.'}</p></details>)}</div>}
                   </div>
                 </div>

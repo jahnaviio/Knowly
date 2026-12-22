@@ -39,6 +39,7 @@ class AppPersistence:
                     content TEXT NOT NULL,
                     citations TEXT NOT NULL DEFAULT '[]',
                     retrieved_chunks TEXT NOT NULL DEFAULT '[]',
+                    contradiction TEXT DEFAULT NULL,
                     evidence_status TEXT,
                     retrieval_mode TEXT,
                     model TEXT,
@@ -57,6 +58,8 @@ class AppPersistence:
             cols = {row["name"] for row in connection.execute("PRAGMA table_info(messages)").fetchall()}
             if "retrieved_chunks" not in cols:
                 connection.execute("ALTER TABLE messages ADD COLUMN retrieved_chunks TEXT NOT NULL DEFAULT '[]'")
+            if "contradiction" not in cols:
+                connection.execute("ALTER TABLE messages ADD COLUMN contradiction TEXT DEFAULT NULL")
 
     @staticmethod
     def _now() -> str:
@@ -101,6 +104,7 @@ class AppPersistence:
         content: str,
         citations: list[dict] | None = None,
         retrieved_chunks: list[dict] | None = None,
+        contradiction: dict | None = None,
         evidence_status: str | None = None,
         retrieval_mode: str | None = None,
         model: str | None = None,
@@ -117,9 +121,9 @@ class AppPersistence:
             connection.execute(
                 """
                 INSERT INTO messages(
-                    id, conversation_id, role, content, citations, retrieved_chunks,
+                    id, conversation_id, role, content, citations, retrieved_chunks, contradiction,
                     evidence_status, retrieval_mode, model, latency_ms, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     message_id,
@@ -128,6 +132,7 @@ class AppPersistence:
                     content,
                     json.dumps(citations or [], ensure_ascii=False),
                     json.dumps(retrieved_chunks or [], ensure_ascii=False),
+                    json.dumps(contradiction, ensure_ascii=False) if contradiction else None,
                     evidence_status,
                     retrieval_mode,
                     model,

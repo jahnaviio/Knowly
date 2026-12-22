@@ -39,6 +39,20 @@ class Citation(BaseModel):
     chunk_id: str
 
 
+class ContradictionStatement(BaseModel):
+    source_filename: str
+    page_number: int | None = None
+    section: str | None = None
+    chunk_id: str
+    excerpt: str
+
+
+class ContradictionDetails(BaseModel):
+    detected: bool = True
+    summary: str
+    statements: list[ContradictionStatement]
+
+
 class QueryResponse(BaseModel):
     answer: str
     citations: list[Citation]
@@ -46,5 +60,6 @@ class QueryResponse(BaseModel):
     retrieval_mode: str
     evidence_status: Literal["supported", "insufficient", "contradictory", "error"]
     confidence: Literal["measured", "not_measured"] = "not_measured"
+    contradiction: ContradictionDetails | None = None
     latency_ms: dict[str, float]
     model: str

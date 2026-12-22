@@ -189,3 +189,61 @@ def test_sqlite_persists_retrieved_chunks_and_enables_fk(tmp_path):
 
 def test_sanitize_filename_windows_chars():
     assert sanitize_filename('report:final*?.pdf') == "report_final__.pdf"
+
+
+def test_deterministic_contradiction_payload_never_picks_one_value():
+    class ContradictionOllama:
+        def generate(self, prompt, temperature, max_tokens):
+            return '{"answer":"20 days","evidence_status":"contradictory","cited_source_numbers":[1,2]}', 5.0
+
+    chunks = [
+        {"chunk_id": "c1", "document_id": "d1", "source_filename": "policy_a.txt", "page_number": 1, "text": "HR Addendum A: Full-time employees get 20 days of annual paid leave."},
+        {"chunk_id": "c2", "document_id": "d2", "source_filename": "policy_b.txt", "page_number": 2, "text": "HR Addendum B: Full-time employees get 24 days of annual paid leave."},
+    ]
+    res = AnswerGenerator(ContradictionOllama()).generate("How many annual paid leaves?", chunks)
+    assert res["evidence_status"] == "contradictory"
+    assert res["contradiction"] is not None
+    assert res["contradiction"]["detected"] is True
+    assert len(res["contradiction"]["statements"]) == 2
+    assert "20 days" in res["answer"]
+    assert "24 days" in res["answer"]
+    assert "policy_a.txt" in res["answer"]
+    assert "policy_b.txt" in res["answer"]
+
+
+def test_contradiction_backfills_second_source_if_model_cites_only_one():
+    class SingleCitationContradictionOllama:
+        def generate(self, prompt, temperature, max_tokens):
+            return '{"answer":"20 days","evidence_status":"contradictory","cited_source_numbers":[1]}', 5.0
+
+    chunks = [
+        {"chunk_id": "c1", "document_id": "d1", "source_filename": "a.txt", "page_number": None, "text": "Leave A: 20 days."},
+        {"chunk_id": "c2", "document_id": "d2", "source_filename": "b.txt", "page_number": None, "text": "Leave B: 24 days."},
+    ]
+    res = AnswerGenerator(SingleCitationContradictionOllama()).generate("How many days?", chunks)
+    assert len(res["contradiction"]["statements"]) == 2
+    assert len(res["citations"]) == 2
+
+
+def test_split_multipart_question_decomposes_clauses():
+    from backend.app.api.query import split_multipart_question, _is_referential_followup
+
+    parts = split_multipart_question("How many paid leaves and sick leaves are available, and how do I apply?")
+    assert len(parts) == 3
+    assert any("paid leaves" in p.lower() for p in parts)
+    assert any("sick leaves" in p.lower() for p in parts)
+    assert any("apply" in p.lower() for p in parts)
+    assert split_multipart_question("What is the password policy?") == ["What is the password policy?"]
+
+    history = [{"role": "user", "content": "What is the annual leave entitlement?"}]
+    assert _is_referential_followup("What is the password policy?", history) is False
+    assert _is_referential_followup("Can probation employees use it?", history) is True
+
+
+def test_sqlite_persists_contradiction_details(tmp_path):
+    db = AppPersistence(tmp_path / "knowly.db")
+    conv = db.create_conversation("Conflict test")
+    details = {"detected": True, "summary": "Disagreement", "statements": [{"source_filename": "a.txt", "chunk_id": "c1", "excerpt": "20 days"}]}
+    db.add_message(conv["id"], "assistant", "Conflict", evidence_status="contradictory", contradiction=details)
+    loaded = db.get_conversation(conv["id"])
+    assert "Disagreement" in loaded["messages"][0]["contradiction"]
