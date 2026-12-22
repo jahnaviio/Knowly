@@ -1,0 +1,1020 @@
+{
+  "ingestion": {
+    "upload_results": [
+      {
+        "test": "Single PDF",
+        "filename": "01_employee_leave_policy.pdf",
+        "expected": "indexed",
+        "actual": "indexed",
+        "passed": true,
+        "chunks": 5,
+        "duplicate": false,
+        "error": null,
+        "page_count": 2,
+        "file_size_recorded": 4069,
+        "time_ms": 19972.1
+      },
+      {
+        "test": "PDF: 02_employee_benefits_policy.pdf",
+        "filename": "02_employee_benefits_policy.pdf",
+        "expected": "indexed",
+        "actual": "indexed",
+        "passed": true,
+        "chunks": 5,
+        "duplicate": false,
+        "error": null,
+        "page_count": 2,
+        "file_size_recorded": 3849,
+        "time_ms": 336.3
+      },
+      {
+        "test": "PDF: 03_it_security_policy.pdf",
+        "filename": "03_it_security_policy.pdf",
+        "expected": "indexed",
+        "actual": "indexed",
+        "passed": true,
+        "chunks": 6,
+        "duplicate": false,
+        "error": null,
+        "page_count": 2,
+        "file_size_recorded": 4271,
+        "time_ms": 327.6
+      },
+      {
+        "test": "PDF: 04_technical_support_manual.pdf",
+        "filename": "04_technical_support_manual.pdf",
+        "expected": "indexed",
+        "actual": "indexed",
+        "passed": true,
+        "chunks": 6,
+        "duplicate": false,
+        "error": null,
+        "page_count": 2,
+        "file_size_recorded": 4046,
+        "time_ms": 345.6
+      },
+      {
+        "test": "PDF: 05_company_operations_guidelines.pdf",
+        "filename": "05_company_operations_guidelines.pdf",
+        "expected": "indexed",
+        "actual": "indexed",
+        "passed": true,
+        "chunks": 5,
+        "duplicate": false,
+        "error": null,
+        "page_count": 2,
+        "file_size_recorded": 3805,
+        "time_ms": 281.4
+      },
+      {
+        "test": "PDF: 06_financial_reimbursement_policy.pdf",
+        "filename": "06_financial_reimbursement_policy.pdf",
+        "expected": "indexed",
+        "actual": "indexed",
+        "passed": true,
+        "chunks": 4,
+        "duplicate": false,
+        "error": null,
+        "page_count": 2,
+        "file_size_recorded": 3377,
+        "time_ms": 315.3
+      },
+      {
+        "test": "PDF: 07_company_overview.pdf",
+        "filename": "07_company_overview.pdf",
+        "expected": "indexed",
+        "actual": "indexed",
+        "passed": true,
+        "chunks": 5,
+        "duplicate": false,
+        "error": null,
+        "page_count": 2,
+        "file_size_recorded": 3545,
+        "time_ms": 314.7
+      },
+      {
+        "test": "PDF: 08_technical_product_manual.pdf",
+        "filename": "08_technical_product_manual.pdf",
+        "expected": "indexed",
+        "actual": "indexed",
+        "passed": true,
+        "chunks": 5,
+        "duplicate": false,
+        "error": null,
+        "page_count": 2,
+        "file_size_recorded": 3780,
+        "time_ms": 420.9
+      },
+      {
+        "test": "Single TXT (different content format? no, same text different bytes)",
+        "filename": "02_employee_benefits_policy.txt",
+        "expected": "indexed",
+        "actual": "indexed",
+        "passed": true,
+        "chunks": 6,
+        "duplicate": false,
+        "error": null,
+        "page_count": null,
+        "file_size_recorded": 2101,
+        "time_ms": 422.7
+      },
+      {
+        "test": "Single DOCX (leave policy)",
+        "filename": "01_employee_leave_policy.docx",
+        "expected": "indexed",
+        "actual": "indexed",
+        "passed": true,
+        "chunks": 6,
+        "duplicate": false,
+        "error": null,
+        "page_count": null,
+        "file_size_recorded": 37629,
+        "time_ms": 873.3
+      },
+      {
+        "test": "DOCX with table (support manual)",
+        "filename": "04_technical_support_manual.docx",
+        "expected": "indexed",
+        "actual": "indexed",
+        "passed": true,
+        "chunks": 7,
+        "duplicate": false,
+        "error": null,
+        "page_count": null,
+        "file_size_recorded": 38153,
+        "time_ms": 489.8
+      },
+      {
+        "test": "Empty TXT",
+        "filename": "empty.txt",
+        "expected": "failed",
+        "actual": "failed",
+        "passed": true,
+        "chunks": 0,
+        "duplicate": false,
+        "error": "No readable text could be extracted",
+        "page_count": null,
+        "file_size_recorded": 0,
+        "time_ms": 24.1
+      },
+      {
+        "test": "Whitespace-only TXT",
+        "filename": "whitespace_only.txt",
+        "expected": "failed",
+        "actual": "failed",
+        "passed": true,
+        "chunks": 0,
+        "duplicate": false,
+        "error": "No readable text could be extracted",
+        "page_count": null,
+        "file_size_recorded": 10,
+        "time_ms": 31.3
+      },
+      {
+        "test": "Corrupted PDF",
+        "filename": "corrupted.pdf",
+        "expected": "failed",
+        "actual": "failed",
+        "passed": true,
+        "chunks": 0,
+        "duplicate": false,
+        "error": "The PDF file appears corrupted or unreadable.",
+        "page_count": null,
+        "file_size_recorded": 42,
+        "time_ms": 69.7
+      },
+      {
+        "test": "Unsupported CSV",
+        "filename": "unsupported.csv",
+        "expected": "failed",
+        "actual": "failed",
+        "passed": true,
+        "chunks": 0,
+        "duplicate": false,
+        "error": "unsupported_file_type",
+        "page_count": null,
+        "file_size_recorded": 16,
+        "time_ms": 21.6
+      },
+      {
+        "test": "Short TXT",
+        "filename": "short.txt",
+        "expected": "indexed",
+        "actual": "indexed",
+        "passed": true,
+        "chunks": 1,
+        "duplicate": false,
+        "error": null,
+        "page_count": null,
+        "file_size_recorded": 32,
+        "time_ms": 103.9
+      },
+      {
+        "test": "Special chars filename",
+        "filename": "special chars & (test) #1!.txt",
+        "expected": "indexed",
+        "actual": "indexed",
+        "passed": true,
+        "chunks": 1,
+        "duplicate": false,
+        "error": null,
+        "page_count": null,
+        "file_size_recorded": 78,
+        "time_ms": 200.6
+      },
+      {
+        "test": "Very long filename (184 chars)",
+        "filename": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.txt",
+        "expected": "indexed",
+        "actual": "indexed",
+        "passed": true,
+        "chunks": 1,
+        "duplicate": false,
+        "error": null,
+        "page_count": null,
+        "file_size_recorded": 50,
+        "time_ms": 148.0
+      },
+      {
+        "test": "Long doc (34 sections)",
+        "filename": "long_doc.txt",
+        "expected": "indexed",
+        "actual": "indexed",
+        "passed": true,
+        "chunks": 34,
+        "duplicate": false,
+        "error": null,
+        "page_count": null,
+        "file_size_recorded": 14589,
+        "time_ms": 978.8
+      },
+      {
+        "test": "No-text blank PDF",
+        "filename": "no_text.pdf",
+        "expected": "failed",
+        "actual": "failed",
+        "passed": true,
+        "chunks": 0,
+        "duplicate": false,
+        "error": "No readable text could be extracted",
+        "page_count": null,
+        "file_size_recorded": 518,
+        "time_ms": 25.8
+      },
+      {
+        "test": "Password-protected PDF",
+        "filename": "password_protected.pdf",
+        "expected": "failed",
+        "actual": "failed",
+        "passed": true,
+        "chunks": 0,
+        "duplicate": false,
+        "error": "Password-protected or encrypted PDFs cannot be processed.",
+        "page_count": null,
+        "file_size_recorded": 1492,
+        "time_ms": 54.1
+      },
+      {
+        "test": "Oversized file (26 MB)",
+        "filename": "oversized_26mb.txt",
+        "expected": "failed",
+        "actual": "failed",
+        "passed": true,
+        "chunks": 0,
+        "duplicate": false,
+        "error": "File exceeds the 25 MB size limit.",
+        "page_count": null,
+        "file_size_recorded": 27262976,
+        "time_ms": 16.1
+      },
+      {
+        "test": "Duplicate PDF re-upload",
+        "filename": "01_employee_leave_policy.pdf",
+        "expected": "indexed",
+        "actual": "indexed",
+        "passed": true,
+        "chunks": 5,
+        "duplicate": true,
+        "error": null,
+        "page_count": 2,
+        "file_size_recorded": 4069,
+        "time_ms": 1.7
+      }
+    ],
+    "docx_table_extracted": true,
+    "duplicate_silently_mutates_category": false,
+    "failed_upload_leaves_corrupted_pdf_in_data_raw": false,
+    "failed_upload_leaves_empty_txt_in_data_raw": false,
+    "same_filename_overwrite_raw_on_v2": true,
+    "deleting_v1_deletes_v2_raw_file": false,
+    "failed_upload_overwrites_valid_raw_file": false,
+    "path_traversal_write_outside_data_raw": false,
+    "oversized_recorded_file_size": 27262976
+  },
+  "chunking": {
+    "txt_8_docs_ingest_ms": 4003.6,
+    "txt_8_docs_chunk_count": 47,
+    "txt_chunk_len_min_avg_max": [
+      121,
+      359.8,
+      509
+    ],
+    "txt_boundary_breaks_count": 2,
+    "txt_boundary_breaks_sample": [
+      {
+        "file": "04_technical_support_manual.txt",
+        "pair": "0->1",
+        "c1_tail": "2026-02-15 | Owner: IT Service Desk",
+        "c2_head": "1. How to Raise Support Tickets\nEmp",
+        "mid_word_or_punct": false
+      },
+      {
+        "file": "04_technical_support_manual.txt",
+        "pair": "2->3",
+        "c1_tail": " | 1 business day | 5 business days",
+        "c2_head": "2.\n3. Escalation Procedures\n- Level",
+        "mid_word_or_punct": false
+      }
+    ],
+    "pdf_8_docs_ingest_ms": 3448.1,
+    "pdf_8_docs_chunk_count": 41,
+    "pdf_pages_preserved": [
+      1,
+      2
+    ],
+    "pdf_boundary_breaks_count": 17,
+    "chroma_count_before_after_reupload": [
+      47,
+      47
+    ],
+    "overlap_validation_error": "chunk_overlap must be smaller than chunk_size",
+    "existing_knowly_repo_chunks": 9,
+    "existing_knowly_repo_boundary_breaks": [
+      {
+        "file": "employee_benefits.txt",
+        "pair": "0->1",
+        "c1_tail": "\nAll benefit questions should be se",
+        "c2_head": "ire a qualifying life event.\n\nAll b",
+        "mid_word_or_punct": true
+      },
+      {
+        "file": "hr_leave_policy.txt",
+        "pair": "0->1",
+        "c1_tail": "e.\n\nUrgent leave should be reported",
+        "c2_head": "r may request a doctor's note.\n\nUrg",
+        "mid_word_or_punct": true
+      },
+      {
+        "file": "operational_guidelines.txt",
+        "pair": "0->1",
+        "c1_tail": "ises test backup recovery, incident",
+        "c2_head": ".\n\nQuarterly continuity exercises t",
+        "mid_word_or_punct": true
+      },
+      {
+        "file": "technical_support.txt",
+        "pair": "0->1",
+        "c1_tail": "ecord must include resolution steps",
+        "c2_head": "on-call team.\n\nThe incident record ",
+        "mid_word_or_punct": true
+      }
+    ]
+  },
+  "retrieval_comparison": {
+    "answerable_only_top5": {
+      "semantic": {
+        "mode": "semantic",
+        "top_k": 5,
+        "metrics_repo": {
+          "recall@5": 0.925,
+          "recall@10": 0.925,
+          "mrr": 0.8917,
+          "ndcg@5": 0.8856,
+          "ndcg@10": 0.8856,
+          "answerable_evaluated": 20
+        },
+        "recall@5_exact": 0.925,
+        "ndcg@5_exact": 0.8771,
+        "latency_ms": {
+          "count": 20,
+          "mean_ms": 36.27,
+          "p50_ms": 35.06,
+          "p95_ms": 46.03,
+          "p99_ms": 50.26
+        },
+        "sample_rerank_status": "disabled"
+      },
+      "keyword": {
+        "mode": "keyword",
+        "top_k": 5,
+        "metrics_repo": {
+          "recall@5": 0.9583,
+          "recall@10": 0.9583,
+          "mrr": 0.8583,
+          "ndcg@5": 0.8565,
+          "ndcg@10": 0.8565,
+          "answerable_evaluated": 20
+        },
+        "recall@5_exact": 0.9583,
+        "ndcg@5_exact": 0.8487,
+        "latency_ms": {
+          "count": 20,
+          "mean_ms": 3.02,
+          "p50_ms": 2.27,
+          "p95_ms": 3.71,
+          "p99_ms": 14.15
+        },
+        "sample_rerank_status": "disabled"
+      },
+      "hybrid": {
+        "mode": "hybrid",
+        "top_k": 5,
+        "metrics_repo": {
+          "recall@5": 1.0,
+          "recall@10": 1.0,
+          "mrr": 0.9417,
+          "ndcg@5": 0.9457,
+          "ndcg@10": 0.9457,
+          "answerable_evaluated": 20
+        },
+        "recall@5_exact": 1.0,
+        "ndcg@5_exact": 0.9359,
+        "latency_ms": {
+          "count": 20,
+          "mean_ms": 35.39,
+          "p50_ms": 35.83,
+          "p95_ms": 44.0,
+          "p99_ms": 45.43
+        },
+        "sample_rerank_status": "disabled"
+      },
+      "reranked": {
+        "mode": "reranked",
+        "top_k": 5,
+        "metrics_repo": {
+          "recall@5": 1.0,
+          "recall@10": 1.0,
+          "mrr": 0.9417,
+          "ndcg@5": 0.9457,
+          "ndcg@10": 0.9457,
+          "answerable_evaluated": 20
+        },
+        "recall@5_exact": 1.0,
+        "ndcg@5_exact": 0.9359,
+        "latency_ms": {
+          "count": 20,
+          "mean_ms": 35.67,
+          "p50_ms": 35.39,
+          "p95_ms": 39.92,
+          "p99_ms": 40.55
+        },
+        "sample_rerank_status": "disabled"
+      }
+    },
+    "per_question_failures": {
+      "semantic": [
+        {
+          "qid": "para-02",
+          "category": "paraphrased",
+          "question": "What is the yearly paid vacation allowance?",
+          "expected_docs": [
+            "01_employee_leave_policy"
+          ],
+          "retrieved_docs": [
+            "06_financial_reimbursement_policy.txt",
+            "02_employee_benefits_policy.txt",
+            "02_employee_benefits_policy.txt",
+            "01_employee_leave_policy.txt",
+            "06_financial_reimbursement_policy.txt"
+          ],
+          "scores": [
+            0.5068,
+            0.4005,
+            0.3986,
+            0.3944,
+            0.3892
+          ],
+          "rerank_status": "disabled"
+        },
+        {
+          "qid": "para-04",
+          "category": "paraphrased",
+          "question": "What's the process for getting IT help?",
+          "expected_docs": [
+            "04_technical_support_manual"
+          ],
+          "retrieved_docs": [
+            "02_employee_benefits_policy.txt",
+            "04_technical_support_manual.txt",
+            "04_technical_support_manual.txt",
+            "03_it_security_policy.txt",
+            "02_employee_benefits_policy.txt"
+          ],
+          "scores": [
+            0.3509,
+            0.2936,
+            0.2759,
+            0.2625,
+            0.2446
+          ],
+          "rerank_status": "disabled"
+        },
+        {
+          "qid": "kw-02",
+          "category": "keyword",
+          "question": "What is the document ID POL-FIN-006?",
+          "expected_docs": [
+            "06_financial_reimbursement_policy"
+          ],
+          "retrieved_docs": [
+            "04_technical_support_manual.txt",
+            "03_it_security_policy.txt",
+            "04_technical_support_manual.txt",
+            "07_company_overview.txt",
+            "03_it_security_policy.txt"
+          ],
+          "scores": [
+            0.4714,
+            0.3561,
+            0.3026,
+            0.2676,
+            0.2602
+          ],
+          "rerank_status": "disabled"
+        }
+      ],
+      "keyword": [
+        {
+          "qid": "dir-02",
+          "category": "direct",
+          "question": "How many sick leaves are available?",
+          "expected_docs": [
+            "01_employee_leave_policy"
+          ],
+          "retrieved_docs": [
+            "05_company_operations_guidelines.txt",
+            "01_employee_leave_policy.txt",
+            "01_employee_leave_policy.txt",
+            "04_technical_support_manual.txt",
+            "04_technical_support_manual.txt"
+          ],
+          "scores": [
+            3.8742,
+            3.2599,
+            2.8526,
+            2.611,
+            2.5557
+          ],
+          "rerank_status": "disabled"
+        },
+        {
+          "qid": "dir-03",
+          "category": "direct",
+          "question": "What is the company's working schedule?",
+          "expected_docs": [
+            "05_company_operations_guidelines"
+          ],
+          "retrieved_docs": [
+            "03_it_security_policy.txt",
+            "07_company_overview.txt",
+            "05_company_operations_guidelines.txt",
+            "07_company_overview.txt",
+            "05_company_operations_guidelines.txt"
+          ],
+          "scores": [
+            4.831,
+            4.1425,
+            3.9485,
+            3.7182,
+            3.5586
+          ],
+          "rerank_status": "disabled"
+        },
+        {
+          "qid": "dir-04",
+          "category": "direct",
+          "question": "How do employees request technical support?",
+          "expected_docs": [
+            "04_technical_support_manual"
+          ],
+          "retrieved_docs": [
+            "08_technical_product_manual.txt",
+            "04_technical_support_manual.txt",
+            "04_technical_support_manual.txt",
+            "04_technical_support_manual.txt",
+            "07_company_overview.txt"
+          ],
+          "scores": [
+            6.3698,
+            5.7822,
+            5.5057,
+            4.0412,
+            3.9591
+          ],
+          "rerank_status": "disabled"
+        },
+        {
+          "qid": "para-02",
+          "category": "paraphrased",
+          "question": "What is the yearly paid vacation allowance?",
+          "expected_docs": [
+            "01_employee_leave_policy"
+          ],
+          "retrieved_docs": [
+            "02_employee_benefits_policy.txt",
+            "01_employee_leave_policy.txt",
+            "01_employee_leave_policy.txt",
+            "01_employee_leave_policy.txt",
+            "01_employee_leave_policy.txt"
+          ],
+          "scores": [
+            3.8309,
+            3.257,
+            2.954,
+            2.7648,
+            2.3736
+          ],
+          "rerank_status": "disabled"
+        },
+        {
+          "qid": "para-04",
+          "category": "paraphrased",
+          "question": "What's the process for getting IT help?",
+          "expected_docs": [
+            "04_technical_support_manual"
+          ],
+          "retrieved_docs": [
+            "07_company_overview.txt",
+            "03_it_security_policy.txt",
+            "04_technical_support_manual.txt",
+            "04_technical_support_manual.txt",
+            "05_company_operations_guidelines.txt"
+          ],
+          "scores": [
+            4.5925,
+            3.1287,
+            3.1044,
+            3.0158,
+            2.4335
+          ],
+          "rerank_status": "disabled"
+        }
+      ],
+      "hybrid": [
+        {
+          "qid": "para-02",
+          "category": "paraphrased",
+          "question": "What is the yearly paid vacation allowance?",
+          "expected_docs": [
+            "01_employee_leave_policy"
+          ],
+          "retrieved_docs": [
+            "02_employee_benefits_policy.txt",
+            "01_employee_leave_policy.txt",
+            "01_employee_leave_policy.txt",
+            "01_employee_leave_policy.txt",
+            "01_employee_leave_policy.txt"
+          ],
+          "scores": [
+            0.0325,
+            0.0312,
+            0.0306,
+            0.0305,
+            0.03
+          ],
+          "rerank_status": "disabled"
+        },
+        {
+          "qid": "kw-02",
+          "category": "keyword",
+          "question": "What is the document ID POL-FIN-006?",
+          "expected_docs": [
+            "06_financial_reimbursement_policy"
+          ],
+          "retrieved_docs": [
+            "03_it_security_policy.txt",
+            "04_technical_support_manual.txt",
+            "06_financial_reimbursement_policy.txt",
+            "07_company_overview.txt",
+            "08_technical_product_manual.txt"
+          ],
+          "scores": [
+            0.0323,
+            0.0315,
+            0.0305,
+            0.0303,
+            0.0301
+          ],
+          "rerank_status": "disabled"
+        }
+      ]
+    },
+    "bug_unanswerable_dilutes_repo_metrics": {
+      "answerable_only_recall5": 1.0,
+      "with_5_unanswerables_recall5": 1.0,
+      "answerable_only_mrr": 0.9417,
+      "with_5_unanswerables_mrr": 0.9417
+    },
+    "unanswerable_retrieval_behavior": [
+      {
+        "qid": "un-01",
+        "question": "What is the CEO's personal phone number?",
+        "semantic_scores": [
+          0.349,
+          0.3182,
+          0.2932
+        ],
+        "semantic_docs": [
+          "04_technical_support_manual.txt",
+          "03_it_security_policy.txt",
+          "07_company_overview.txt"
+        ],
+        "keyword_scores": [
+          5.4053,
+          4.3474,
+          3.5758
+        ],
+        "keyword_docs": [
+          "04_technical_support_manual.txt",
+          "05_company_operations_guidelines.txt",
+          "06_financial_reimbursement_policy.txt"
+        ]
+      },
+      {
+        "qid": "un-02",
+        "question": "What is the company's annual revenue?",
+        "semantic_scores": [
+          0.3017,
+          0.2783,
+          0.2493
+        ],
+        "semantic_docs": [
+          "07_company_overview.txt",
+          "02_employee_benefits_policy.txt",
+          "06_financial_reimbursement_policy.txt"
+        ],
+        "keyword_scores": [
+          4.6578,
+          3.9207,
+          3.7182
+        ],
+        "keyword_docs": [
+          "04_technical_support_manual.txt",
+          "02_employee_benefits_policy.txt",
+          "07_company_overview.txt"
+        ]
+      },
+      {
+        "qid": "un-03",
+        "question": "What is the office Wi-Fi password?",
+        "semantic_scores": [
+          0.4478,
+          0.418,
+          0.3968
+        ],
+        "semantic_docs": [
+          "03_it_security_policy.txt",
+          "03_it_security_policy.txt",
+          "04_technical_support_manual.txt"
+        ],
+        "keyword_scores": [
+          12.9229,
+          8.334,
+          8.0149
+        ],
+        "keyword_docs": [
+          "04_technical_support_manual.txt",
+          "05_company_operations_guidelines.txt",
+          "03_it_security_policy.txt"
+        ]
+      },
+      {
+        "qid": "un-04",
+        "question": "Who won the latest Cricket World Cup?",
+        "semantic_scores": [
+          0.1254,
+          0.089,
+          0.0807
+        ],
+        "semantic_docs": [
+          "08_technical_product_manual.txt",
+          "04_technical_support_manual.txt",
+          "02_employee_benefits_policy.txt"
+        ],
+        "keyword_scores": [
+          4.1576,
+          1.3664,
+          1.365
+        ],
+        "keyword_docs": [
+          "05_company_operations_guidelines.txt",
+          "04_technical_support_manual.txt",
+          "02_employee_benefits_policy.txt"
+        ]
+      },
+      {
+        "qid": "un-05",
+        "question": "What is the capital of Japan?",
+        "semantic_scores": [
+          0.0985,
+          0.0696,
+          0.0451
+        ],
+        "semantic_docs": [
+          "04_technical_support_manual.txt",
+          "07_company_overview.txt",
+          "07_company_overview.txt"
+        ],
+        "keyword_scores": [
+          2.7559,
+          2.487,
+          2.394
+        ],
+        "keyword_docs": [
+          "07_company_overview.txt",
+          "04_technical_support_manual.txt",
+          "02_employee_benefits_policy.txt"
+        ]
+      }
+    ],
+    "chroma_raw_l2_distance_unrelated": [
+      0.9015375375747681,
+      0.9304007291793823,
+      0.9549379348754883
+    ],
+    "chroma_raw_l2_distance_relevant": [
+      0.5044032335281372,
+      0.5395573377609253,
+      0.589407742023468
+    ],
+    "chroma_collection_metadata": {
+      "hnsw:space": "cosine"
+    },
+    "reranked_mode_silently_disabled": "disabled"
+  },
+  "top_k_sweep": [
+    {
+      "k": 1,
+      "returned_chunks_count": 1,
+      "recall@k_exact": 0.7917,
+      "ndcg@k_exact": 0.9,
+      "mrr": 0.9,
+      "repo_recall@5_reported": 0.7917,
+      "p50_ms": 26.11,
+      "p95_ms": 28.2
+    },
+    {
+      "k": 3,
+      "returned_chunks_count": 3,
+      "recall@k_exact": 0.9333,
+      "ndcg@k_exact": 0.9031,
+      "mrr": 0.9417,
+      "repo_recall@5_reported": 0.9333,
+      "p50_ms": 28.97,
+      "p95_ms": 31.22
+    },
+    {
+      "k": 5,
+      "returned_chunks_count": 5,
+      "recall@k_exact": 1.0,
+      "ndcg@k_exact": 0.9359,
+      "mrr": 0.9417,
+      "repo_recall@5_reported": 1.0,
+      "p50_ms": 27.51,
+      "p95_ms": 32.75
+    },
+    {
+      "k": 10,
+      "returned_chunks_count": 10,
+      "recall@k_exact": 1.0,
+      "ndcg@k_exact": 0.9359,
+      "mrr": 0.9417,
+      "repo_recall@5_reported": 1.0,
+      "p50_ms": 30.19,
+      "p95_ms": 33.29
+    },
+    {
+      "k": 20,
+      "returned_chunks_count": 20,
+      "recall@k_exact": 1.0,
+      "ndcg@k_exact": 0.9359,
+      "mrr": 0.9417,
+      "repo_recall@5_reported": 1.0,
+      "p50_ms": 31.5,
+      "p95_ms": 34.52
+    }
+  ],
+  "evaluation_edge_cases": {
+    "contradiction_both_retrieved": [
+      "policy_a_leave_20.txt",
+      "policy_b_leave_24.txt"
+    ],
+    "contradiction_chunk_count": 2,
+    "token_overlap_wrong_number_15_vs_20": 0.909,
+    "token_overlap_negation_flip": 1.0,
+    "wrong_citation_marked_correct": true,
+    "wrong_citation_faithfulness_proxy": 1.0,
+    "contradictory_status_faithfulness_proxy": 1.0,
+    "ndcg_duplicate_doc_inflated": 1.0,
+    "empty_dataset_error": "ValueError: Evaluation dataset contains no records"
+  },
+  "generation_and_api": {
+    "bad_json_output": {
+      "status": "error",
+      "answer_preview": "The model returned an improperly formatted response. Please "
+    },
+    "string_cited_source_numbers_behavior": {
+      "citations": [],
+      "note": "Iterates over characters of string '1' (fails isinstance int check cleanly)"
+    },
+    "bool_true_in_cited_source_numbers_bug": {
+      "citations": [
+        {
+          "source_filename": "doc.txt",
+          "page_number": 1,
+          "chunk_id": "c1"
+        }
+      ],
+      "note": "isinstance(True, int) is True in Python so True maps to SOURCE 1!"
+    },
+    "message_table_columns": [
+      "id",
+      "conversation_id",
+      "role",
+      "content",
+      "citations",
+      "retrieved_chunks",
+      "evidence_status",
+      "retrieval_mode",
+      "model",
+      "latency_ms",
+      "created_at"
+    ],
+    "retrieved_chunks_persisted_in_sqlite": true,
+    "sqlite_foreign_keys_enabled": false,
+    "api_checks": {
+      "empty_question_status": 422,
+      "long_question_4001_status": 422,
+      "invalid_mode_status": 422,
+      "invalid_topk_99_status": 422,
+      "missing_conv_status": 404,
+      "eval_path_traversal_status": 400,
+      "prefs_applied_to_backend_config": false,
+      "backend_config_after_pref_put": {
+        "retrieval_mode": "hybrid",
+        "top_k": 5,
+        "reranker_enabled": false,
+        "chunk_size": 512,
+        "chunk_overlap": 64
+      },
+      "missing_doc_download_status": 404,
+      "eval_run_id_traversal_status": 404,
+      "blank_rename_status_and_title": [
+        422,
+        null
+      ],
+      "streamlit_8501_cors_allowed": true
+    },
+    "followup_summarize_top_docs": [
+      "01_employee_leave_policy.txt",
+      "01_employee_leave_policy.txt",
+      "01_employee_leave_policy.txt"
+    ],
+    "followup_topic_switch_top_docs": [
+      "01_employee_leave_policy.txt",
+      "01_employee_leave_policy.txt",
+      "04_technical_support_manual.txt"
+    ]
+  },
+  "performance": {
+    "warm_20_queries_semantic_ms": {
+      "count": 20,
+      "mean_ms": 36.56,
+      "p50_ms": 38.14,
+      "p95_ms": 45.57,
+      "p99_ms": 46.19
+    },
+    "warm_20_queries_keyword_ms": {
+      "count": 20,
+      "mean_ms": 2.13,
+      "p50_ms": 2.17,
+      "p95_ms": 2.43,
+      "p99_ms": 2.45
+    },
+    "warm_20_queries_hybrid_ms": {
+      "count": 20,
+      "mean_ms": 37.86,
+      "p50_ms": 37.69,
+      "p95_ms": 49.38,
+      "p99_ms": 49.87
+    },
+    "process_rss_start_mb": 44.9,
+    "process_rss_end_mb": 720.3,
+    "rss_delta_mb": 675.5,
+    "rag_eval_storage_kb": 776.0,
+    "cache_referenced_files": [
+      "backend\\app\\services.py",
+      "backend\\app\\optimization\\caching.py"
+    ]
+  }
+}

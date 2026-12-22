@@ -1,0 +1,495 @@
+{
+  "models_installed": [
+    "llama3.2:latest",
+    "llama3.2:3b"
+  ],
+  "persisted_retrieved_chunks_in_sqlite": true,
+  "tests": [
+    {
+      "test": "1_direct",
+      "status_code": 200,
+      "question": "How many paid leaves are employees entitled to?",
+      "elapsed_ms": 44872.1,
+      "answer": "Employees are entitled to 20 days of annual paid leave per calendar year, 10 days of paid sick leave per calendar year, and 6 days of casual leave per calendar year.",
+      "evidence_status": "supported",
+      "contradiction": null,
+      "citations": [
+        {
+          "source_filename": "01_employee_leave_policy.txt",
+          "page_number": null,
+          "chunk_id": "f27c9dcc-7ea6-5ba5-80a8-61207e8b91c9"
+        },
+        {
+          "source_filename": "01_employee_leave_policy.txt",
+          "page_number": null,
+          "chunk_id": "8b513b4d-777c-5782-85cd-ccc61ea102bf"
+        },
+        {
+          "source_filename": "01_employee_leave_policy.txt",
+          "page_number": null,
+          "chunk_id": "532c318f-a92a-5f8c-9f0c-8029489b9ebd"
+        }
+      ],
+      "retrieved_docs": [
+        "01_employee_leave_policy.txt",
+        "01_employee_leave_policy.txt",
+        "01_employee_leave_policy.txt",
+        "02_employee_benefits_policy.txt",
+        "01_employee_leave_policy.txt"
+      ],
+      "latency_ms": {
+        "retrieval_ms": 85.06699999998091,
+        "semantic_ms": 74.5286000019405,
+        "keyword_ms": 10.439899997436441,
+        "rerank_ms": 0.0,
+        "total_retrieval_ms": 85.08659999642987,
+        "generation_ms": 44710.26179999899,
+        "total_ms": 44710.95659999992
+      }
+    },
+    {
+      "test": "2_paraphrased",
+      "status_code": 200,
+      "question": "How much yearly paid vacation does a staff member get?",
+      "elapsed_ms": 20348.0,
+      "answer": "20 days",
+      "evidence_status": "supported",
+      "contradiction": null,
+      "citations": [
+        {
+          "source_filename": "01_employee_leave_policy.txt",
+          "page_number": null,
+          "chunk_id": "f27c9dcc-7ea6-5ba5-80a8-61207e8b91c9"
+        }
+      ],
+      "retrieved_docs": [
+        "01_employee_leave_policy.txt",
+        "01_employee_leave_policy.txt",
+        "02_employee_benefits_policy.txt",
+        "02_employee_benefits_policy.txt",
+        "06_financial_reimbursement_policy.txt"
+      ],
+      "latency_ms": {
+        "retrieval_ms": 243.45130000438076,
+        "semantic_ms": 238.37279999861494,
+        "keyword_ms": 4.916799996863119,
+        "rerank_ms": 0.0,
+        "total_retrieval_ms": 243.4798000031151,
+        "generation_ms": 20093.56939999998,
+        "total_ms": 20094.189400006144
+      }
+    },
+    {
+      "test": "3_multipart",
+      "status_code": 200,
+      "question": "How many paid leaves and sick leaves are available, and how do I apply?",
+      "elapsed_ms": 34058.3,
+      "answer": "Meridian Systems offers 20 days of annual paid leave and 10 days of paid sick leave per calendar year. To apply for leave, follow the leave application procedure outlined in the employee leave policy, which includes submitting a request through the Meridian HR Portal and waiting for written approval status before booking non-refundable travel. Paid leaves and sick leaves are subject to the leave carry-forward policy, with up to 5 unused annual paid leave days that may be carried forward into the following calendar year.",
+      "evidence_status": "supported",
+      "contradiction": null,
+      "citations": [
+        {
+          "source_filename": "01_employee_leave_policy.txt",
+          "page_number": null,
+          "chunk_id": "f27c9dcc-7ea6-5ba5-80a8-61207e8b91c9"
+        },
+        {
+          "source_filename": "01_employee_leave_policy.txt",
+          "page_number": null,
+          "chunk_id": "83757e5c-a3c5-5b72-b68a-48571ab62dba"
+        }
+      ],
+      "retrieved_docs": [
+        "01_employee_leave_policy.txt",
+        "01_employee_leave_policy.txt",
+        "01_employee_leave_policy.txt",
+        "02_employee_benefits_policy.txt",
+        "01_employee_leave_policy.txt"
+      ],
+      "latency_ms": {
+        "retrieval_ms": 98.92360000230838,
+        "rerank_ms": 0.0,
+        "total_retrieval_ms": 98.92360000230838,
+        "generation_ms": 33950.84730000235,
+        "total_ms": 33950.92830000067
+      }
+    },
+    {
+      "test": "4_cross_document",
+      "status_code": 200,
+      "question": "How do remote employees access technical support securely?",
+      "elapsed_ms": 38162.3,
+      "answer": "Remote employees access technical support securely by raising IT and product support tickets through the internal Service Desk Portal at https://servicedesk.meridian.example, selecting the appropriate queue, and connecting via the Meridian WireGuard VPN before accessing internal systems. They must also maintain stable internet with a minimum download speed of 25 Mbps and comply with the IT Security Policy. Remote employees experiencing VPN drops during P1 outages can use the backup cellular hotspot kit and escalate via the phone hotline. Quarterly simulated phishing drills are mandatory for all staff, and public Wi-Fi networks may not be used without an active VPN.",
+      "evidence_status": "supported",
+      "contradiction": null,
+      "citations": [
+        {
+          "source_filename": "05_company_operations_guidelines.txt",
+          "page_number": null,
+          "chunk_id": "af605635-2a02-54e9-b3b3-0da852e32b15"
+        },
+        {
+          "source_filename": "04_technical_support_manual.txt",
+          "page_number": null,
+          "chunk_id": "ec15ca17-0ee6-5b9f-96fc-2a20906bfdc4"
+        },
+        {
+          "source_filename": "03_it_security_policy.txt",
+          "page_number": null,
+          "chunk_id": "41e439c2-108a-524f-8c34-67bc36c12fd0"
+        }
+      ],
+      "retrieved_docs": [
+        "05_company_operations_guidelines.txt",
+        "07_company_overview.txt",
+        "04_technical_support_manual.txt",
+        "04_technical_support_manual.txt",
+        "03_it_security_policy.txt"
+      ],
+      "latency_ms": {
+        "retrieval_ms": 120.83369999891147,
+        "semantic_ms": 117.62109999835957,
+        "keyword_ms": 3.125899995211512,
+        "rerank_ms": 0.0,
+        "total_retrieval_ms": 120.8561000021291,
+        "generation_ms": 38016.969500000414,
+        "total_ms": 38018.602900003316
+      }
+    },
+    {
+      "test": "5_exact_code",
+      "status_code": 200,
+      "question": "What does error E-503 mean in MeridianFlow?",
+      "elapsed_ms": 36714.0,
+      "answer": "Error E-503 indicates that the worker queue in MeridianFlow has stalled and needs to be inspected via the command meridianflow ctl queue status to determine the queue depth, after which the worker replicas can be restarted.",
+      "evidence_status": "supported",
+      "contradiction": null,
+      "citations": [
+        {
+          "source_filename": "08_technical_product_manual.txt",
+          "page_number": null,
+          "chunk_id": "de64eab4-99c2-5747-a900-fcbb9fe93941"
+        }
+      ],
+      "retrieved_docs": [
+        "08_technical_product_manual.txt",
+        "08_technical_product_manual.txt",
+        "08_technical_product_manual.txt",
+        "07_company_overview.txt",
+        "04_technical_support_manual.txt"
+      ],
+      "latency_ms": {
+        "retrieval_ms": 167.6006999987294,
+        "semantic_ms": 165.25719999481225,
+        "keyword_ms": 2.2148999996716157,
+        "rerank_ms": 0.0,
+        "total_retrieval_ms": 167.66919999645324,
+        "generation_ms": 36506.362699998135,
+        "total_ms": 36507.19720000052
+      }
+    },
+    {
+      "test": "6_turn1_leave",
+      "status_code": 200,
+      "question": "What is the annual leave entitlement?",
+      "elapsed_ms": 21895.5,
+      "answer": "20 days of annual paid leave per calendar year",
+      "evidence_status": "supported",
+      "contradiction": null,
+      "citations": [
+        {
+          "source_filename": "01_employee_leave_policy.txt",
+          "page_number": null,
+          "chunk_id": "f27c9dcc-7ea6-5ba5-80a8-61207e8b91c9"
+        }
+      ],
+      "retrieved_docs": [
+        "01_employee_leave_policy.txt",
+        "01_employee_leave_policy.txt",
+        "01_employee_leave_policy.txt",
+        "01_employee_leave_policy.txt",
+        "01_employee_leave_policy.txt"
+      ],
+      "latency_ms": {
+        "retrieval_ms": 187.46709999686573,
+        "semantic_ms": 183.86140000075102,
+        "keyword_ms": 3.1974000012269244,
+        "rerank_ms": 0.0,
+        "total_retrieval_ms": 187.5794000006863,
+        "generation_ms": 21630.061299998488,
+        "total_ms": 21630.553499999223
+      }
+    },
+    {
+      "test": "7_turn2_followup",
+      "status_code": 200,
+      "question": "Can probation employees use it?",
+      "elapsed_ms": 22798.4,
+      "answer": "Only if with direct manager approval",
+      "evidence_status": "supported",
+      "contradiction": null,
+      "citations": [
+        {
+          "source_filename": "01_employee_leave_policy.txt",
+          "page_number": null,
+          "chunk_id": "532c318f-a92a-5f8c-9f0c-8029489b9ebd"
+        },
+        {
+          "source_filename": "05_company_operations_guidelines.txt",
+          "page_number": null,
+          "chunk_id": "af605635-2a02-54e9-b3b3-0da852e32b15"
+        }
+      ],
+      "retrieved_docs": [
+        "01_employee_leave_policy.txt",
+        "01_employee_leave_policy.txt",
+        "01_employee_leave_policy.txt",
+        "05_company_operations_guidelines.txt",
+        "01_employee_leave_policy.txt"
+      ],
+      "latency_ms": {
+        "retrieval_ms": 139.89330000185873,
+        "rerank_ms": 0.0,
+        "total_retrieval_ms": 139.89330000185873,
+        "generation_ms": 22585.69030000217,
+        "total_ms": 22585.949800006347
+      }
+    },
+    {
+      "test": "8_turn3_simplify",
+      "status_code": 200,
+      "question": "Summarize that in two short bullet points.",
+      "elapsed_ms": 25678.6,
+      "answer": "Here are two bullet points summarizing the annual leave entitlement: \n\n* Probation employees accrue annual leave but cannot redeem it until probation is successfully completed. \n* Probation employees may use up to 3 days of sick leave and 2 days of casual leave during probation with direct manager approval.",
+      "evidence_status": "supported",
+      "contradiction": null,
+      "citations": [
+        {
+          "source_filename": "01_employee_leave_policy.txt",
+          "page_number": null,
+          "chunk_id": "532c318f-a92a-5f8c-9f0c-8029489b9ebd"
+        }
+      ],
+      "retrieved_docs": [
+        "01_employee_leave_policy.txt",
+        "02_employee_benefits_policy.txt",
+        "05_company_operations_guidelines.txt",
+        "08_technical_product_manual.txt",
+        "03_it_security_policy.txt"
+      ],
+      "latency_ms": {
+        "retrieval_ms": 163.43209999467945,
+        "rerank_ms": 0.0,
+        "total_retrieval_ms": 163.43209999467945,
+        "generation_ms": 25440.798699994048,
+        "total_ms": 25440.94749999931
+      }
+    },
+    {
+      "test": "9_turn4_topic_switch",
+      "status_code": 200,
+      "question": "What is the password policy?",
+      "elapsed_ms": 23635.3,
+      "answer": "All Meridian accounts require passwords that are at least 14 characters long, containing uppercase letters, lowercase letters, numbers, and at least one symbol. Passwords must not be reused across services and must not match the previous 12 passwords. Password managers (1Password Enterprise) are provided and mandatory for storing shared credentials.",
+      "evidence_status": "supported",
+      "contradiction": null,
+      "citations": [
+        {
+          "source_filename": "03_it_security_policy.txt",
+          "page_number": null,
+          "chunk_id": "f877260c-0590-5c27-bc0c-a431174309df"
+        },
+        {
+          "source_filename": "03_it_security_policy.txt",
+          "page_number": null,
+          "chunk_id": "6b796f0b-447f-5387-97be-785de2179011"
+        }
+      ],
+      "retrieved_docs": [
+        "03_it_security_policy.txt",
+        "05_company_operations_guidelines.txt",
+        "07_company_overview.txt",
+        "01_employee_leave_policy.txt",
+        "03_it_security_policy.txt"
+      ],
+      "latency_ms": {
+        "retrieval_ms": 40.09800000494579,
+        "semantic_ms": 38.0583999940427,
+        "keyword_ms": 1.9434000059845857,
+        "rerank_ms": 0.0,
+        "total_retrieval_ms": 40.12860000511864,
+        "generation_ms": 23538.63210000418,
+        "total_ms": 23538.692599999194
+      }
+    },
+    {
+      "test": "10_unanswerable_ceo_phone",
+      "status_code": 200,
+      "question": "What is the CEO's personal phone number?",
+      "elapsed_ms": 22394.2,
+      "answer": "The CEO's personal phone number is not provided in the evidence.",
+      "evidence_status": "insufficient",
+      "contradiction": null,
+      "citations": [],
+      "retrieved_docs": [
+        "05_company_operations_guidelines.txt",
+        "04_technical_support_manual.txt",
+        "07_company_overview.txt",
+        "07_company_overview.txt",
+        "04_technical_support_manual.txt"
+      ],
+      "latency_ms": {
+        "retrieval_ms": 40.83779999928083,
+        "semantic_ms": 39.23190000205068,
+        "keyword_ms": 1.5372999987448566,
+        "rerank_ms": 0.0,
+        "total_retrieval_ms": 40.851699995982926,
+        "generation_ms": 22331.045900005847,
+        "total_ms": 22331.449599994812
+      }
+    },
+    {
+      "test": "11_unrelated_cricket",
+      "status_code": 200,
+      "question": "Who won the latest Cricket World Cup?",
+      "elapsed_ms": 23653.4,
+      "answer": "The uploaded documents do not contain enough information to determine who won the latest Cricket World Cup.",
+      "evidence_status": "insufficient",
+      "contradiction": null,
+      "citations": [],
+      "retrieved_docs": [
+        "02_employee_benefits_policy.txt",
+        "01_employee_leave_policy.txt",
+        "04_technical_support_manual.txt",
+        "05_company_operations_guidelines.txt",
+        "04_technical_support_manual.txt"
+      ],
+      "latency_ms": {
+        "retrieval_ms": 121.517200001108,
+        "semantic_ms": 118.3208000002196,
+        "keyword_ms": 3.0325999978231266,
+        "rerank_ms": 0.0,
+        "total_retrieval_ms": 121.59059999976307,
+        "generation_ms": 23518.133000005037,
+        "total_ms": 23518.323000003875
+      }
+    },
+    {
+      "test": "13_negation_casual_leave",
+      "status_code": 200,
+      "question": "Can casual leave be combined with annual leave to extend scheduled vacations?",
+      "elapsed_ms": 21176.4,
+      "answer": "No, casual leave cannot be combined with annual leave to extend scheduled vacations without written department head approval.",
+      "evidence_status": "supported",
+      "contradiction": null,
+      "citations": [
+        {
+          "source_filename": "01_employee_leave_policy.txt",
+          "page_number": null,
+          "chunk_id": "532c318f-a92a-5f8c-9f0c-8029489b9ebd"
+        }
+      ],
+      "retrieved_docs": [
+        "01_employee_leave_policy.txt",
+        "01_employee_leave_policy.txt",
+        "01_employee_leave_policy.txt",
+        "01_employee_leave_policy.txt",
+        "01_employee_leave_policy.txt"
+      ],
+      "latency_ms": {
+        "retrieval_ms": 80.60890000342624,
+        "semantic_ms": 78.55540000309702,
+        "keyword_ms": 1.9797999993897974,
+        "rerank_ms": 0.0,
+        "total_retrieval_ms": 80.62359999894397,
+        "generation_ms": 21074.22570000199,
+        "total_ms": 21075.131199999305
+      }
+    },
+    {
+      "test": "14_exact_doc_id",
+      "status_code": 200,
+      "question": "What is the document ID POL-FIN-006?",
+      "elapsed_ms": 23966.3,
+      "answer": "POL-FIN-006",
+      "evidence_status": "supported",
+      "contradiction": null,
+      "citations": [
+        {
+          "source_filename": "06_financial_reimbursement_policy.txt",
+          "page_number": null,
+          "chunk_id": "98395229-a072-5081-9f94-a69ed9c17481"
+        }
+      ],
+      "retrieved_docs": [
+        "03_it_security_policy.txt",
+        "04_technical_support_manual.txt",
+        "06_financial_reimbursement_policy.txt",
+        "07_company_overview.txt",
+        "08_technical_product_manual.txt"
+      ],
+      "latency_ms": {
+        "retrieval_ms": 118.36179999954766,
+        "semantic_ms": 113.45400000573136,
+        "keyword_ms": 4.743700003018603,
+        "rerank_ms": 0.0,
+        "total_retrieval_ms": 118.46320000040578,
+        "generation_ms": 23823.32029999816,
+        "total_ms": 23823.688600001333
+      }
+    },
+    {
+      "test": "12_contradiction",
+      "status_code": 200,
+      "question": "How many annual paid leaves are available?",
+      "elapsed_ms": 12570.9,
+      "answer": "The retrieved documents disagree on this question, so Knowly cannot confidently select one answer.\n\n- **policy_a_leave_20.txt \u00b7 HR Leave Addendum A**: HR Leave Addendum A: All full-time employees receive 20 days of annual paid leave per year.\n- **policy_b_leave_24.txt \u00b7 HR Leave Addendum B**: HR Leave Addendum B: All full-time employees receive 24 days of annual paid leave per year.\n\nPlease review both sources to confirm which policy applies.",
+      "evidence_status": "contradictory",
+      "contradiction": {
+        "detected": true,
+        "summary": "The retrieved documents disagree on this question, so Knowly cannot confidently select one answer.",
+        "statements": [
+          {
+            "source_filename": "policy_a_leave_20.txt",
+            "page_number": null,
+            "section": "HR Leave Addendum A",
+            "chunk_id": "76f87952-c6a1-5611-bfa2-f7aed3f4ad6b",
+            "excerpt": "HR Leave Addendum A: All full-time employees receive 20 days of annual paid leave per year."
+          },
+          {
+            "source_filename": "policy_b_leave_24.txt",
+            "page_number": null,
+            "section": "HR Leave Addendum B",
+            "chunk_id": "49d2a72c-44d5-59e8-b973-3f37ca1d4282",
+            "excerpt": "HR Leave Addendum B: All full-time employees receive 24 days of annual paid leave per year."
+          }
+        ]
+      },
+      "citations": [
+        {
+          "source_filename": "policy_a_leave_20.txt",
+          "page_number": null,
+          "chunk_id": "76f87952-c6a1-5611-bfa2-f7aed3f4ad6b"
+        },
+        {
+          "source_filename": "policy_b_leave_24.txt",
+          "page_number": null,
+          "chunk_id": "49d2a72c-44d5-59e8-b973-3f37ca1d4282"
+        }
+      ],
+      "retrieved_docs": [
+        "policy_a_leave_20.txt",
+        "policy_b_leave_24.txt"
+      ],
+      "latency_ms": {
+        "retrieval_ms": 56.45929999445798,
+        "semantic_ms": 55.12070000258973,
+        "keyword_ms": 1.2686000045505352,
+        "rerank_ms": 0.0,
+        "total_retrieval_ms": 56.47529999987455,
+        "generation_ms": 12317.677200000617,
+        "total_ms": 12458.054599999741
+      }
+    }
+  ]
+}
