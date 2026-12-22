@@ -49,6 +49,7 @@ data/processed/*
 # data/raw/*
 audit_results*.json
 live_ollama_*.json
+!docs/benchmarks/*.json
 scratch/
 tmp/
 temp/
