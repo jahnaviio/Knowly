@@ -1,0 +1,515 @@
+{
+  "txt": [
+    {
+      "variant": "baseline_char",
+      "corpus": "*.txt",
+      "chunks": 40,
+      "len_min_avg_max": [
+        81,
+        465.3,
+        512
+      ],
+      "mid_word_breaks": 27,
+      "mid_sentence_starts": 27,
+      "metrics": {
+        "semantic": {
+          "recall@5": 0.9083,
+          "mrr": 0.925,
+          "ndcg@5": 0.9005
+        },
+        "keyword": {
+          "recall@5": 0.975,
+          "mrr": 0.7917,
+          "ndcg@5": 0.8201
+        },
+        "hybrid": {
+          "recall@5": 1.0,
+          "mrr": 0.96,
+          "ndcg@5": 0.9677
+        }
+      },
+      "recall5_misses": {
+        "semantic": [
+          "kw-02",
+          "xd-01",
+          "xd-02"
+        ],
+        "keyword": [
+          "dir-07"
+        ],
+        "hybrid": []
+      }
+    },
+    {
+      "variant": "current_recursive_word_overlap",
+      "corpus": "*.txt",
+      "chunks": 47,
+      "len_min_avg_max": [
+        121,
+        396.5,
+        511
+      ],
+      "mid_word_breaks": 1,
+      "mid_sentence_starts": 26,
+      "metrics": {
+        "semantic": {
+          "recall@5": 0.9083,
+          "mrr": 0.875,
+          "ndcg@5": 0.8636
+        },
+        "keyword": {
+          "recall@5": 0.9833,
+          "mrr": 0.8667,
+          "ndcg@5": 0.8762
+        },
+        "hybrid": {
+          "recall@5": 0.9083,
+          "mrr": 0.9,
+          "ndcg@5": 0.8847
+        }
+      },
+      "recall5_misses": {
+        "semantic": [
+          "kw-02",
+          "xd-01",
+          "xd-02"
+        ],
+        "keyword": [
+          "xd-02"
+        ],
+        "hybrid": [
+          "kw-02",
+          "xd-01",
+          "xd-02"
+        ]
+      }
+    },
+    {
+      "variant": "recursive_no_overlap",
+      "corpus": "*.txt",
+      "chunks": 47,
+      "len_min_avg_max": [
+        121,
+        351.1,
+        509
+      ],
+      "mid_word_breaks": 0,
+      "mid_sentence_starts": 0,
+      "metrics": {
+        "semantic": {
+          "recall@5": 0.9083,
+          "mrr": 0.8917,
+          "ndcg@5": 0.8755
+        },
+        "keyword": {
+          "recall@5": 0.9583,
+          "mrr": 0.8333,
+          "ndcg@5": 0.8452
+        },
+        "hybrid": {
+          "recall@5": 0.95,
+          "mrr": 0.95,
+          "ndcg@5": 0.9413
+        }
+      },
+      "recall5_misses": {
+        "semantic": [
+          "kw-02",
+          "xd-01",
+          "xd-02"
+        ],
+        "keyword": [
+          "dir-07",
+          "xd-02"
+        ],
+        "hybrid": [
+          "kw-02"
+        ]
+      }
+    },
+    {
+      "variant": "recursive_sentence_overlap",
+      "corpus": "*.txt",
+      "chunks": 47,
+      "len_min_avg_max": [
+        121,
+        359.7,
+        509
+      ],
+      "mid_word_breaks": 0,
+      "mid_sentence_starts": 0,
+      "metrics": {
+        "semantic": {
+          "recall@5": 0.925,
+          "mrr": 0.8917,
+          "ndcg@5": 0.8856
+        },
+        "keyword": {
+          "recall@5": 0.9583,
+          "mrr": 0.8583,
+          "ndcg@5": 0.8565
+        },
+        "hybrid": {
+          "recall@5": 0.95,
+          "mrr": 0.925,
+          "ndcg@5": 0.9228
+        }
+      },
+      "recall5_misses": {
+        "semantic": [
+          "kw-02",
+          "xd-01"
+        ],
+        "keyword": [
+          "dir-07",
+          "xd-02"
+        ],
+        "hybrid": [
+          "kw-02"
+        ]
+      }
+    },
+    {
+      "variant": "recursive_header_no_overlap",
+      "corpus": "*.txt",
+      "chunks": 53,
+      "len_min_avg_max": [
+        119,
+        351.0,
+        512
+      ],
+      "mid_word_breaks": 0,
+      "mid_sentence_starts": 0,
+      "metrics": {
+        "semantic": {
+          "recall@5": 0.9083,
+          "mrr": 0.9,
+          "ndcg@5": 0.882
+        },
+        "keyword": {
+          "recall@5": 0.8833,
+          "mrr": 0.8917,
+          "ndcg@5": 0.8597
+        },
+        "hybrid": {
+          "recall@5": 0.925,
+          "mrr": 0.95,
+          "ndcg@5": 0.9307
+        }
+      },
+      "recall5_misses": {
+        "semantic": [
+          "kw-02",
+          "xd-01",
+          "xd-02"
+        ],
+        "keyword": [
+          "dir-07",
+          "para-04",
+          "xd-01",
+          "xd-02"
+        ],
+        "hybrid": [
+          "kw-02",
+          "xd-01"
+        ]
+      }
+    },
+    {
+      "variant": "recursive_header_sentence_overlap",
+      "corpus": "*.txt",
+      "chunks": 53,
+      "len_min_avg_max": [
+        119,
+        358.6,
+        512
+      ],
+      "mid_word_breaks": 0,
+      "mid_sentence_starts": 0,
+      "metrics": {
+        "semantic": {
+          "recall@5": 0.9083,
+          "mrr": 0.8917,
+          "ndcg@5": 0.8755
+        },
+        "keyword": {
+          "recall@5": 0.9333,
+          "mrr": 0.9375,
+          "ndcg@5": 0.8965
+        },
+        "hybrid": {
+          "recall@5": 0.925,
+          "mrr": 0.925,
+          "ndcg@5": 0.9122
+        }
+      },
+      "recall5_misses": {
+        "semantic": [
+          "kw-02",
+          "xd-01",
+          "xd-02"
+        ],
+        "keyword": [
+          "dir-07",
+          "xd-01",
+          "xd-02"
+        ],
+        "hybrid": [
+          "kw-02",
+          "xd-01"
+        ]
+      }
+    }
+  ],
+  "pdf": [
+    {
+      "variant": "baseline_char",
+      "corpus": "*.pdf",
+      "chunks": 42,
+      "len_min_avg_max": [
+        80,
+        432.8,
+        512
+      ],
+      "mid_word_breaks": 21,
+      "mid_sentence_starts": 21,
+      "metrics": {
+        "semantic": {
+          "recall@5": 0.9333,
+          "mrr": 0.925,
+          "ndcg@5": 0.9127
+        },
+        "keyword": {
+          "recall@5": 0.975,
+          "mrr": 0.8167,
+          "ndcg@5": 0.8402
+        },
+        "hybrid": {
+          "recall@5": 1.0,
+          "mrr": 0.96,
+          "ndcg@5": 0.9585
+        }
+      },
+      "recall5_misses": {
+        "semantic": [
+          "kw-02",
+          "xd-02"
+        ],
+        "keyword": [
+          "dir-07"
+        ],
+        "hybrid": []
+      }
+    },
+    {
+      "variant": "current_recursive_word_overlap",
+      "corpus": "*.pdf",
+      "chunks": 41,
+      "len_min_avg_max": [
+        150,
+        433.2,
+        511
+      ],
+      "mid_word_breaks": 14,
+      "mid_sentence_starts": 18,
+      "metrics": {
+        "semantic": {
+          "recall@5": 0.9083,
+          "mrr": 0.8917,
+          "ndcg@5": 0.8755
+        },
+        "keyword": {
+          "recall@5": 0.9583,
+          "mrr": 0.8667,
+          "ndcg@5": 0.8609
+        },
+        "hybrid": {
+          "recall@5": 0.95,
+          "mrr": 0.9,
+          "ndcg@5": 0.9142
+        }
+      },
+      "recall5_misses": {
+        "semantic": [
+          "kw-02",
+          "xd-01",
+          "xd-02"
+        ],
+        "keyword": [
+          "dir-07",
+          "xd-02"
+        ],
+        "hybrid": [
+          "kw-02"
+        ]
+      }
+    },
+    {
+      "variant": "recursive_no_overlap",
+      "corpus": "*.pdf",
+      "chunks": 41,
+      "len_min_avg_max": [
+        88,
+        402.4,
+        511
+      ],
+      "mid_word_breaks": 10,
+      "mid_sentence_starts": 10,
+      "metrics": {
+        "semantic": {
+          "recall@5": 0.9083,
+          "mrr": 0.8667,
+          "ndcg@5": 0.8499
+        },
+        "keyword": {
+          "recall@5": 0.9583,
+          "mrr": 0.8667,
+          "ndcg@5": 0.8609
+        },
+        "hybrid": {
+          "recall@5": 1.0,
+          "mrr": 0.96,
+          "ndcg@5": 0.9606
+        }
+      },
+      "recall5_misses": {
+        "semantic": [
+          "kw-02",
+          "xd-01",
+          "xd-02"
+        ],
+        "keyword": [
+          "dir-07",
+          "xd-02"
+        ],
+        "hybrid": []
+      }
+    },
+    {
+      "variant": "recursive_sentence_overlap",
+      "corpus": "*.pdf",
+      "chunks": 41,
+      "len_min_avg_max": [
+        88,
+        414.7,
+        511
+      ],
+      "mid_word_breaks": 8,
+      "mid_sentence_starts": 10,
+      "metrics": {
+        "semantic": {
+          "recall@5": 0.9083,
+          "mrr": 0.8667,
+          "ndcg@5": 0.8499
+        },
+        "keyword": {
+          "recall@5": 0.9583,
+          "mrr": 0.875,
+          "ndcg@5": 0.8674
+        },
+        "hybrid": {
+          "recall@5": 0.95,
+          "mrr": 0.925,
+          "ndcg@5": 0.9326
+        }
+      },
+      "recall5_misses": {
+        "semantic": [
+          "kw-02",
+          "xd-01",
+          "xd-02"
+        ],
+        "keyword": [
+          "dir-07",
+          "xd-02"
+        ],
+        "hybrid": [
+          "kw-02"
+        ]
+      }
+    },
+    {
+      "variant": "recursive_header_no_overlap",
+      "corpus": "*.pdf",
+      "chunks": 46,
+      "len_min_avg_max": [
+        68,
+        397.9,
+        511
+      ],
+      "mid_word_breaks": 0,
+      "mid_sentence_starts": 0,
+      "metrics": {
+        "semantic": {
+          "recall@5": 0.9083,
+          "mrr": 0.925,
+          "ndcg@5": 0.9005
+        },
+        "keyword": {
+          "recall@5": 0.975,
+          "mrr": 0.8583,
+          "ndcg@5": 0.8784
+        },
+        "hybrid": {
+          "recall@5": 0.975,
+          "mrr": 0.96,
+          "ndcg@5": 0.95
+        }
+      },
+      "recall5_misses": {
+        "semantic": [
+          "kw-02",
+          "xd-01",
+          "xd-02"
+        ],
+        "keyword": [
+          "dir-07"
+        ],
+        "hybrid": [
+          "xd-01"
+        ]
+      }
+    },
+    {
+      "variant": "recursive_header_sentence_overlap",
+      "corpus": "*.pdf",
+      "chunks": 46,
+      "len_min_avg_max": [
+        68,
+        408.7,
+        511
+      ],
+      "mid_word_breaks": 0,
+      "mid_sentence_starts": 0,
+      "metrics": {
+        "semantic": {
+          "recall@5": 0.9083,
+          "mrr": 0.8917,
+          "ndcg@5": 0.8755
+        },
+        "keyword": {
+          "recall@5": 0.9583,
+          "mrr": 0.8833,
+          "ndcg@5": 0.8749
+        },
+        "hybrid": {
+          "recall@5": 1.0,
+          "mrr": 0.885,
+          "ndcg@5": 0.9151
+        }
+      },
+      "recall5_misses": {
+        "semantic": [
+          "kw-02",
+          "xd-01",
+          "xd-02"
+        ],
+        "keyword": [
+          "dir-07",
+          "xd-02"
+        ],
+        "hybrid": []
+      }
+    }
+  ]
+}
