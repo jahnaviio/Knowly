@@ -247,3 +247,18 @@ def test_sqlite_persists_contradiction_details(tmp_path):
     db.add_message(conv["id"], "assistant", "Conflict", evidence_status="contradictory", contradiction=details)
     loaded = db.get_conversation(conv["id"])
     assert "Disagreement" in loaded["messages"][0]["contradiction"]
+
+
+def test_cors_origins_strips_slashes_and_rejects_wildcard(monkeypatch):
+    from backend.app.config import get_settings
+
+    monkeypatch.setenv("CORS_ORIGINS", "https://knowly.vercel.app/, *, http://localhost:5173/")
+    monkeypatch.setenv("OLLAMA_BASE_URL", "https://ollama.example.com")
+    monkeypatch.setenv("LLM_MODEL", "llama3.2:latest")
+    monkeypatch.setenv("DATA_DIR", "/var/data/data")
+    cfg = get_settings()
+    assert cfg.cors_origin_list == ["https://knowly.vercel.app", "http://localhost:5173"]
+    assert "*" not in cfg.cors_origin_list
+    assert cfg.ollama_base_url == "https://ollama.example.com"
+    assert cfg.llm_model == "llama3.2:latest"
+    assert str(cfg.data_raw).replace("\\", "/").endswith("/var/data/data/raw")

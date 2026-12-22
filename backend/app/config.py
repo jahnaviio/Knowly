@@ -1,5 +1,6 @@
 """Application configuration loader combining environment variables and YAML settings."""
 
+import os
 from pathlib import Path
 from typing import Literal
 
@@ -10,6 +11,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "configs" / "settings.yaml"
+DEFAULT_CORS_ORIGINS = (
+    "http://127.0.0.1:5173,"
+    "http://localhost:5173,"
+    "http://127.0.0.1:8501,"
+    "http://localhost:8501"
+)
 
 
 class Settings(BaseSettings):
@@ -20,6 +27,7 @@ class Settings(BaseSettings):
     app_port: int = 8000
     log_level: str = "INFO"
     api_base_url: str = "http://127.0.0.1:8000"
+    cors_origins: str = DEFAULT_CORS_ORIGINS
 
     llm_provider: Literal["ollama"] = "ollama"
     ollama_base_url: str = "http://127.0.0.1:11434"
@@ -53,6 +61,18 @@ class Settings(BaseSettings):
     max_upload_mb: int = Field(default=25, ge=1, le=200)
     embedding_batch_size: int = Field(default=16, ge=1, le=128)
 
+    @property
+    def cors_origin_list(self) -> list[str]:
+        """Return explicit allowed CORS origins (never wildcard '*')."""
+        origins: list[str] = []
+        for raw in self.cors_origins.split(","):
+            origin = raw.strip().rstrip("/")
+            if not origin or origin == "*":
+                continue
+            if origin not in origins:
+                origins.append(origin)
+        return origins
+
 
 def load_yaml_settings(path: Path = DEFAULT_CONFIG_PATH) -> dict:
     if not path.exists():
@@ -62,7 +82,13 @@ def load_yaml_settings(path: Path = DEFAULT_CONFIG_PATH) -> dict:
     return loaded if isinstance(loaded, dict) else {}
 
 
+def _resolve_path(value: str | Path) -> Path:
+    path = Path(value)
+    return path if path.is_absolute() else PROJECT_ROOT / path
+
+
 def get_settings() -> Settings:
+    """Load YAML defaults while letting environment variables take precedence."""
     yaml_config = load_yaml_settings()
     app = yaml_config.get("app", {})
     paths = yaml_config.get("paths", {})
@@ -72,27 +98,47 @@ def get_settings() -> Settings:
     embeddings = yaml_config.get("embeddings", {})
     optimization = yaml_config.get("optimization", {})
 
-    values = {
-        "app_env": app.get("env", "development"),
-        "app_host": app.get("host", "127.0.0.1"),
-        "app_port": app.get("port", 8000),
-        "log_level": app.get("log_level", "INFO"),
-        "data_raw": PROJECT_ROOT / paths.get("data_raw", "data/raw"),
-        "data_processed": PROJECT_ROOT / paths.get("data_processed", "data/processed"),
-        "data_evaluation": PROJECT_ROOT / paths.get("data_evaluation", "data/evaluation"),
-        "storage_dir": PROJECT_ROOT / paths.get("storage", "storage"),
-        "chunk_size": ingestion.get("chunk_size", 512),
-        "chunk_overlap": ingestion.get("chunk_overlap", 64),
-        "retrieval_mode": retrieval.get("mode", "hybrid"),
-        "top_k": retrieval.get("top_k", 5),
-        "use_reranker": retrieval.get("use_reranker", False),
-        "rrf_k": retrieval.get("rrf_k", 60),
-        "llm_provider": generation.get("provider", "ollama"),
-        "ollama_base_url": generation.get("base_url", "http://127.0.0.1:11434"),
-        "llm_model": generation.get("model", "llama3.2:3b"),
-        "embedding_model": embeddings.get("model", "sentence-transformers/all-MiniLM-L6-v2"),
-        "enable_cache": optimization.get("enable_cache", False),
-        "cache_ttl_seconds": optimization.get("cache_ttl_seconds", 3600),
+    yaml_defaults: dict[str, tuple[str, object]] = {
+        "app_env": ("APP_ENV", app.get("env", "development")),
+        "app_host": ("APP_HOST", app.get("host", "127.0.0.1")),
+        "app_port": ("APP_PORT", app.get("port", 8000)),
+        "log_level": ("LOG_LEVEL", app.get("log_level", "INFO")),
+        "storage_dir": ("STORAGE_DIR", _resolve_path(paths.get("storage", "storage"))),
+        "chunk_size": ("CHUNK_SIZE", ingestion.get("chunk_size", 512)),
+        "chunk_overlap": ("CHUNK_OVERLAP", ingestion.get("chunk_overlap", 64)),
+        "retrieval_mode": ("RETRIEVAL_MODE", retrieval.get("mode", "hybrid")),
+        "top_k": ("TOP_K", retrieval.get("top_k", 5)),
+        "use_reranker": ("USE_RERANKER", retrieval.get("use_reranker", False)),
+        "rrf_k": ("RRF_K", retrieval.get("rrf_k", 60)),
+        "llm_provider": ("LLM_PROVIDER", generation.get("provider", "ollama")),
+        "ollama_base_url": ("OLLAMA_BASE_URL", generation.get("base_url", "http://127.0.0.1:11434")),
+        "llm_model": ("LLM_MODEL", generation.get("model", "llama3.2:3b")),
+        "embedding_model": ("EMBEDDING_MODEL", embeddings.get("model", "sentence-transformers/all-MiniLM-L6-v2")),
+        "enable_cache": ("ENABLE_CACHE", optimization.get("enable_cache", False)),
+        "cache_ttl_seconds": ("CACHE_TTL_SECONDS", optimization.get("cache_ttl_seconds", 3600)),
     }
 
-    return Settings(**values)
+    overrides: dict[str, object] = {}
+    for field_name, (env_key, default_value) in yaml_defaults.items():
+        if env_key not in os.environ:
+            overrides[field_name] = default_value
+
+    # Derive data subdirectories from DATA_DIR when explicitly set in the environment.
+    env_data_dir = os.environ.get("DATA_DIR")
+    if env_data_dir:
+        base_data = _resolve_path(env_data_dir)
+        if "DATA_RAW" not in os.environ:
+            overrides["data_raw"] = base_data / "raw"
+        if "DATA_PROCESSED" not in os.environ:
+            overrides["data_processed"] = base_data / "processed"
+        if "DATA_EVALUATION" not in os.environ:
+            overrides["data_evaluation"] = base_data / "evaluation"
+    else:
+        if "DATA_RAW" not in os.environ:
+            overrides["data_raw"] = _resolve_path(paths.get("data_raw", "data/raw"))
+        if "DATA_PROCESSED" not in os.environ:
+            overrides["data_processed"] = _resolve_path(paths.get("data_processed", "data/processed"))
+        if "DATA_EVALUATION" not in os.environ:
+            overrides["data_evaluation"] = _resolve_path(paths.get("data_evaluation", "data/evaluation"))
+
+    return Settings(**overrides)
