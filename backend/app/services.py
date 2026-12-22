@@ -4,7 +4,7 @@ from time import perf_counter
 
 from .config import Settings
 from .generation.answer import AnswerGenerator
-from .generation.llm import OllamaClient
+from .generation.llm import GeminiClient, OllamaClient
 from .ingestion.indexer import DocumentIndexer
 from .optimization.caching import TTLCache
 from .retrieval.hybrid import HybridRetriever
@@ -22,7 +22,14 @@ class AppServices:
         self.hybrid = HybridRetriever(self.semantic, self.keyword, settings.rrf_k)
         self.reranker = Reranker(settings.reranker_model, settings.use_reranker)
         self.ollama = OllamaClient(settings.ollama_base_url, settings.llm_model, settings.ollama_timeout_seconds)
-        self.answer = AnswerGenerator(self.ollama, settings.generation_temperature, settings.generation_max_tokens)
+        self.gemini = GeminiClient(
+            settings.gemini_api_key,
+            settings.gemini_model,
+            settings.gemini_base_url,
+            settings.gemini_timeout_seconds,
+        )
+        self.llm = self.gemini if settings.llm_provider == "gemini" else self.ollama
+        self.answer = AnswerGenerator(self.llm, settings.generation_temperature, settings.generation_max_tokens)
         self.cache = TTLCache(settings.enable_cache, settings.cache_ttl_seconds)
 
     def retrieve(self, question: str, mode: str, top_k: int) -> tuple[list[dict], dict]:

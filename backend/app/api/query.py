@@ -164,7 +164,7 @@ async def query(request: Request, payload: QueryRequest):
             **answer_result["latency_ms"],
         },
         "rerank_status": retrieval_details["rerank_status"],
-        "model": request.app.state.settings.llm_model,
+        "model": request.app.state.settings.active_llm_model,
     }
 
     if payload.conversation_id:
@@ -175,7 +175,7 @@ async def query(request: Request, payload: QueryRequest):
                 "user",
                 payload.question,
                 retrieval_mode=payload.mode,
-                model=request.app.state.settings.llm_model,
+                model=request.app.state.settings.active_llm_model,
             )
             persistence.add_message(
                 payload.conversation_id,

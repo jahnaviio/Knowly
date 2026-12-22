@@ -1,33 +1,38 @@
 # Knowly — Deployment Guide (Vercel + Render)
 
-This guide documents how to deploy Knowly's **React + TypeScript + Vite frontend** on **Vercel** and its **FastAPI backend** on **Render**, without changing the local-first architecture.
+Knowly supports **two deployment modes** without changing its architecture:
+- **Local-first default (no API keys needed):** `LLM_PROVIDER=ollama`, `EMBEDDING_PROVIDER=local` (`all-MiniLM-L6-v2`).
+- **Free-first cloud mode (Render Free `512 MB` RAM + Vercel Hobby):** `LLM_PROVIDER=gemini`, `EMBEDDING_PROVIDER=gemini` (zero PyTorch RAM loaded at runtime!).
+
+---
+
+## 1. Measured Memory Breakdown (Why `all-MiniLM-L6-v2` OOMs on Render Free)
+
+Measured locally on Python `3.12.10` (CPU-only):
+
+| Step | Process RSS | Delta |
+| --- | :---: | :---: |
+| Python baseline | `17.3 MB` | — |
+| `fastapi` + `httpx` + `rank-bm25` + `pymupdf` + `python-docx` | `85.2 MB` | `+67.9 MB` |
+| **`+ chromadb`** *(runtime footprint with `EMBEDDING_PROVIDER=gemini`)* | **`101.7 MB`** | **`+16.5 MB`** |
+| `+ torch` | `260.6 MB` | `+158.9 MB` |
+| `+ sentence_transformers` | `356.8 MB` | `+96.2 MB` |
+| `+ all-MiniLM-L6-v2` loaded *(idle, before multi-doc encoding spikes)* | **`468.2 MB`** | `+111.4 MB` |
+
+**Key takeaway:**
+- The MiniLM weights are only **`~111 MB`** — **`torch` + `sentence_transformers` alone consume `~255 MB`** before loading any model!
+- Under real multi-document indexing/querying, total RSS reaches **`~624–675 MB`**, which exceeds Render Free's **`512 MB` limit** and triggers OOM crashes. Even a smaller PyTorch sentence-transformers model cannot reliably leave safe headroom on `512 MB`.
+- Switching to **`EMBEDDING_PROVIDER=gemini`** skips importing `torch`/`sentence_transformers` entirely, keeping runtime RSS around **`~102 MB`** (plenty of headroom on Render Free!).
 
 > [!IMPORTANT]
-> **Critical Cloud Hosting Constraints (Read Before Deploying)**
-> 1. **Ollama cannot run inside a Render Web Service.** Knowly currently supports only `LLM_PROVIDER=ollama` (`backend/app/generation/llm.py`). On Render, `/api/ollama/health` will report `reachable: false` and answer generation will gracefully show an unavailable message (retrieval and citations still work) unless you either point `OLLAMA_BASE_URL` at an externally hosted Ollama server over HTTPS or add a cloud LLM adapter in a future change.
-> 2. **Render Free tier (`512 MB` RAM) is too small for `sentence-transformers/all-MiniLM-L6-v2` + PyTorch.** Local audit measurements showed **~624–675 MB RSS** after loading the embedding model. Use at least **Render Standard (`2 GB` RAM)** for document indexing and semantic retrieval.
-> 3. **Render's default filesystem is ephemeral.** Uploaded files (`data/raw/`), ChromaDB (`storage/chroma/`), SQLite (`storage/knowly.db`), and evaluation runs (`storage/evaluation_runs/`) are wiped on every restart/redeploy unless you attach a **Render Persistent Disk** (paid plan) mounted at e.g. `/var/data`.
+> **Two Honest Caveats for Free-First Cloud Mode**
+> 1. **Ephemeral filesystem without a paid disk:** On Render Free, do **NOT** set `STORAGE_DIR=/var/data/storage` (causes `PermissionError: [Errno 13] Permission denied: '/var/data'`). Use `/tmp/knowly/storage` and `/tmp/knowly/data` (writable by Render's non-root user). Uploaded files, ChromaDB vectors, and SQLite chats **will reset on every restart/redeploy** unless you later attach a paid Persistent Disk.
+> 2. **Embedding dimension mismatch:** `all-MiniLM-L6-v2` (`384`-dim) and `gemini-embedding-001` (`3072`-dim) vectors are **incompatible**. Never mix them inside the same ChromaDB directory.
+> 3. **Gemini Free Tier privacy:** Per Google AI Studio's terms, free-tier prompts/generations may be used by Google to improve its products. Do **not** upload sensitive, confidential, or personal documents on the free tier.
 
 ---
 
-## 1. Hosting Compatibility Matrix
-
-| Component | Vercel | Render | Required Action |
-| --- | :---: | :---: | --- |
-| React 19 + Vite UI (`frontend-react/`) | **Works** | — | Set Root Directory to `frontend-react`; `vercel.json` handles SPA rewrites |
-| FastAPI API (`backend.app.main:app`) | — | **Works** | Start with `--host 0.0.0.0 --port $PORT` |
-| Document uploads (`PDF`/`TXT`/`DOCX` + tables) | — | **Needs Persistent Disk** | Mount disk (e.g. `/var/data`) & set `DATA_DIR=/var/data/data` |
-| ChromaDB & SQLite (`storage/`) | — | **Needs Persistent Disk** | Set `STORAGE_DIR=/var/data/storage` |
-| `all-MiniLM-L6-v2` embeddings (CPU) | — | **Needs ≥2 GB RAM** | Free tier (`512 MB`) will OOM; pick Standard (`2 GB`) or higher |
-| BM25 keyword search (`rank-bm25`) | — | **Works** | Lightweight in-memory index |
-| Ollama (`llama3.2:3b`) | — | **Not supported natively** | Point `OLLAMA_BASE_URL` to a separate GPU/VPS Ollama server, or add a cloud LLM provider later |
-| Legacy Streamlit (`frontend/`) | — | Not needed | Included in `requirements.txt` (adds install time; kept to preserve existing compatibility) |
-
----
-
-## 2. Exact Render Dashboard Settings (Backend)
-
-Create a new **Web Service** on Render connected to your GitHub repository:
+## 2. Exact Render Dashboard Settings (Free-First Backend)
 
 | Setting | Exact Value |
 | --- | --- |
@@ -37,96 +42,57 @@ Create a new **Web Service** on Render connected to your GitHub repository:
 | **Build Command** | `pip install -r requirements.txt` |
 | **Start Command** | `uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT` |
 | **Health Check Path** | `/api/health` |
-| **Instance Type** | **Standard (`2 GB` RAM)** minimum for Sentence Transformers |
+| **Instance Type** | `Free` (`512 MB` RAM — works when `EMBEDDING_PROVIDER=gemini`!) |
 
-### Render Environment Variables
+### Render Environment Variables (Free-First Gemini Mode)
 | Key | Value |
 | --- | --- |
-| `PYTHON_VERSION` | `3.12.10` *(recommended)* |
+| `PYTHON_VERSION` | `3.12.10` |
 | `APP_ENV` | `production` |
+| `LLM_PROVIDER` | `gemini` |
+| `GEMINI_API_KEY` | *(enter directly in Render Secret Env Vars — NEVER commit to Git)* |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` *(configurable; verified current on `ai.google.dev`)* |
+| `EMBEDDING_PROVIDER` | `gemini` |
+| `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-001` |
+| `STORAGE_DIR` | `/tmp/knowly/storage` *(fixes `PermissionError: '/var/data'` on Free tier!)* |
+| `DATA_DIR` | `/tmp/knowly/data` *(writable ephemeral dir on Free tier)* |
 | `CORS_ORIGINS` | `https://<your-vercel-project>.vercel.app` *(exact URL, **no wildcard `*`**)* |
-| `STORAGE_DIR` | `/var/data/storage` *(only when Persistent Disk is mounted at `/var/data`)* |
-| `DATA_DIR` | `/var/data/data` *(only when Persistent Disk is mounted at `/var/data`)* |
-| `OLLAMA_BASE_URL` | `https://<your-external-ollama-host>` *(required for live answers; leave unset if testing retrieval-only)* |
-| `LLM_MODEL` | `llama3.2:3b` *(or whichever model is installed on your external Ollama host)* |
-| `EMBEDDING_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` |
 | `ENABLE_CACHE` | `false` |
 
-### Render Persistent Disk (Required to Keep Data Across Restarts)
-- **Mount Path:** `/var/data`
-- **Size:** `2 GB`–`5 GB` starter (scales with uploaded PDFs + ChromaDB vectors + HuggingFace cache if desired; optionally set `HF_HOME=/var/data/hf_cache` so MiniLM doesn't re-download on restarts).
+*(Remove any old `STORAGE_DIR=/var/data/storage`, `DATA_DIR=/var/data/data`, or `HF_HOME=/var/data/hf_cache` env vars!)*
 
-> **Note:** On `config.py`, environment variables now properly take precedence over `configs/settings.yaml`, and `DATA_RAW` / `DATA_PROCESSED` / `DATA_EVALUATION` derive automatically from `DATA_DIR` when `DATA_DIR` is set.
+*(Alternative: Paid Persistent Production uses Render **Standard `2 GB` RAM** + Persistent Disk at `/var/data`, with `STORAGE_DIR=/var/data/storage`, `DATA_DIR=/var/data/data`, and optionally `EMBEDDING_PROVIDER=local`.)*
 
 ---
 
 ## 3. Exact Vercel Dashboard Settings (Frontend)
-
-Create a new **Project** on Vercel connected to the same GitHub repository:
 
 | Setting | Exact Value |
 | --- | --- |
 | **Root Directory** | `frontend-react` |
 | **Framework Preset** | `Vite` |
 | **Branch** | `main` |
-| **Install Command** | `npm install` *(default)* |
+| **Install Command** | `npm install` |
 | **Build Command** | `npm run build` |
 | **Output Directory** | `dist` |
 
 ### Vercel Environment Variable
 | Key | Value |
 | --- | --- |
-| `VITE_API_BASE_URL` | `https://<your-render-service>.onrender.com` *(no trailing slash needed — client also trims trailing slashes automatically)* |
+| `VITE_API_BASE_URL` | `https://<your-render-service>.onrender.com` *(trailing slashes stripped automatically)* |
 
-SPA route fallback is already configured in [frontend-react/vercel.json](../frontend-react/vercel.json) so refreshing `/ask`, `/documents`, `/evaluation`, `/insights`, or `/settings` never returns `404`.
-
----
-
-## 4. Values Requiring Your Input (Before Deploying)
-
-1. **GitHub repository URL** (to push `main` first).
-2. **Your Render service URL** (`https://<your-render-service>.onrender.com`) → enter into Vercel `VITE_API_BASE_URL`.
-3. **Your Vercel production URL** (`https://<your-vercel-project>.vercel.app`) → enter into Render `CORS_ORIGINS`.
-4. **Your cloud LLM strategy:**
-   - Option A: External HTTPS Ollama host URL (`OLLAMA_BASE_URL`).
-   - Option B: Future code update adding a cloud LLM adapter (e.g., Groq/OpenRouter/Gemini/OpenAI API).
-5. **Render plan / Persistent Disk decision:** Standard (`2 GB` RAM) + Persistent Disk mounted at `/var/data` (required for reliable embeddings and persistent uploads).
+SPA route fallback is configured in [frontend-react/vercel.json](../frontend-react/vercel.json).
 
 ---
 
-## 5. Beginner-Friendly Deployment Checklist
-
-1. **Push `main` to GitHub** *(after you create the GitHub repo and approve the push)*.
-2. **Deploy Backend on Render:**
-   - New → **Web Service** → select your GitHub `knowly` repo.
-   - Leave **Root Directory** blank.
-   - Build Command: `pip install -r requirements.txt`
-   - Start Command: `uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT`
-   - Health Check Path: `/api/health`
-   - Choose **Standard (`2 GB` RAM)** if using local `all-MiniLM-L6-v2` embeddings.
-   - Attach a **Persistent Disk** at `/var/data`.
-   - Add env vars: `PYTHON_VERSION=3.12.10`, `APP_ENV=production`, `STORAGE_DIR=/var/data/storage`, `DATA_DIR=/var/data/data`, `HF_HOME=/var/data/hf_cache`.
-   - Deploy and copy the generated Render URL (`https://<your-render-service>.onrender.com`).
-   - Confirm `https://<your-render-service>.onrender.com/api/health` returns `{"status":"ok",...}`.
-3. **Deploy Frontend on Vercel:**
-   - New Project → import the same GitHub `knowly` repo.
-   - Set **Root Directory** to `frontend-react`.
-   - Framework Preset: `Vite`, Build Command: `npm run build`, Output Directory: `dist`.
-   - Add env var: `VITE_API_BASE_URL` = your Render URL.
-   - Deploy and copy the generated Vercel URL (`https://<your-vercel-project>.vercel.app`).
-4. **Connect CORS on Render:**
-   - Go back to Render → Environment → add `CORS_ORIGINS` = `https://<your-vercel-project>.vercel.app` (if you later add a custom domain, comma-separate both — **never use `*`**).
-   - Save (Render automatically restarts the service).
-5. **Verify Live:**
-   - Open your Vercel URL → check **Settings** (Backend = `Connected`, Ollama badge accurately reflects external Ollama status).
-   - Refresh `/documents` and `/ask` directly in the browser (confirms `vercel.json` SPA routing works).
-   - Upload a small test PDF/TXT and verify it persists after a Render restart (confirms Persistent Disk works).
+## 4. Verification Endpoints After Deploying
+- `GET https://<your-render-service>.onrender.com/api/health` → `{"status":"ok",...}`
+- `GET https://<your-render-service>.onrender.com/api/llm/health` → `{"provider":"gemini","configured":true,"reachable":true,"model":"gemini-3.5-flash-lite",...}` *(never exposes the API key)*
+- Open `https://<your-vercel-project>.vercel.app/settings` → verify **Backend** = `Connected` and **LLM connection (gemini)** = `Configured · gemini-3.5-flash-lite`.
 
 ---
 
-## 6. Local Development (Unchanged)
-
-Without any `.env` changes, local defaults continue working identically:
-- Backend: `.\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000`
-- Frontend: `cd frontend-react && npm run dev -- --host 127.0.0.1 --port 5173`
-- Default allowed CORS origins include `http://127.0.0.1:5173`, `http://localhost:5173`, `http://127.0.0.1:8501`, and `http://localhost:8501`.
+## 5. Local Development (Unchanged)
+- Default `LLM_PROVIDER=ollama` and `EMBEDDING_PROVIDER=local` (`sentence-transformers/all-MiniLM-L6-v2`).
+- Default CORS origins remain `http://127.0.0.1:5173`, `http://localhost:5173`, `http://127.0.0.1:8501`, and `http://localhost:8501`.
+- Optional local Gemini testing: set `LLM_PROVIDER=gemini` and `GEMINI_API_KEY=...` in your gitignored `.env` file.

@@ -118,13 +118,15 @@ class EvaluationRunner:
             "retrieval_strategy": retrieval_mode,
             "top_k": top_k,
             "chunk_configuration": {"chunk_size": self.settings.chunk_size, "chunk_overlap": self.settings.chunk_overlap},
-            "embedding_model": self.settings.embedding_model,
+            "embedding_model": self.settings.active_embedding_model,
+            "embedding_provider": self.settings.embedding_provider,
             "reranker_configuration": {
                 "requested": retrieval_mode == "reranked",
                 "enabled": reranker_enabled,
                 "model": self.settings.reranker_model,
             },
-            "generation_model": self.settings.llm_model,
+            "generation_model": self.settings.active_llm_model,
+            "llm_provider": self.settings.llm_provider,
             "hardware_software": {
                 "platform": platform.platform(),
                 "python": platform.python_version(),

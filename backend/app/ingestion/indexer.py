@@ -40,6 +40,35 @@ def resolve_safe_raw_path(data_raw: Path, stored_name: str) -> Path:
     return candidate
 
 
+def _gemini_slug(model_name: str) -> str:
+    raw = model_name.removeprefix("models/").strip().lower()
+    slug = re.sub(r"[^a-z0-9]+", "_", raw).strip("_") or "default"
+    digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:8]
+    max_slug_len = 63 - len("knowly_chunks_gemini_") - len(digest) - 1
+    return f"{slug[:max_slug_len].rstrip('_')}_{digest}"
+
+
+def get_collection_name(settings: Settings) -> str:
+    """Keep legacy 'knowly_chunks' for local embeddings; isolate Gemini collections by model."""
+    if settings.embedding_provider == "gemini":
+        return f"knowly_chunks_gemini_{_gemini_slug(settings.gemini_embedding_model)}"
+    return "knowly_chunks"
+
+
+def get_registry_filename(settings: Settings) -> str:
+    """Keep legacy 'documents.json' for local embeddings; isolate Gemini document metadata."""
+    if settings.embedding_provider == "gemini":
+        return f"documents_gemini_{_gemini_slug(settings.gemini_embedding_model)}.json"
+    return "documents.json"
+
+
+def get_processed_filename(settings: Settings) -> str:
+    """Keep legacy 'chunks.json' for local embeddings; isolate Gemini processed chunk snapshots."""
+    if settings.embedding_provider == "gemini":
+        return f"chunks_gemini_{_gemini_slug(settings.gemini_embedding_model)}.json"
+    return "chunks.json"
+
+
 class DocumentIndexer:
     def __init__(self, settings: Settings):
         self.settings = settings
@@ -47,19 +76,20 @@ class DocumentIndexer:
         self.settings.data_raw.mkdir(parents=True, exist_ok=True)
         self.settings.data_processed.mkdir(parents=True, exist_ok=True)
 
-        self.registry_path = self.settings.storage_dir / "documents.json"
-        self.processed_path = self.settings.data_processed / "chunks.json"
+        self.collection_name = get_collection_name(settings)
+        self.registry_path = self.settings.storage_dir / get_registry_filename(settings)
+        self.processed_path = self.settings.data_processed / get_processed_filename(settings)
         self.registry: dict[str, dict] = self._load_registry()
         try:
             import chromadb
             self.chroma = chromadb.PersistentClient(path=str(self.settings.storage_dir / "chroma"))
             existing = {col.name for col in self.chroma.list_collections()}
-            if "knowly_chunks" in existing:
+            if self.collection_name in existing:
                 # Preserve existing collections untouched (e.g. legacy L2 space handled in SemanticRetriever).
-                self.collection = self.chroma.get_collection("knowly_chunks")
+                self.collection = self.chroma.get_collection(self.collection_name)
             else:
                 self.collection = self.chroma.create_collection(
-                    name="knowly_chunks",
+                    name=self.collection_name,
                     metadata={"hnsw:space": "cosine"},
                 )
         except ImportError:
@@ -116,6 +146,15 @@ class DocumentIndexer:
         return self._embedding_model
 
     def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        if self.settings.embedding_provider == "gemini":
+            from ..generation.llm import GeminiClient
+
+            client = GeminiClient(
+                api_key=self.settings.gemini_api_key,
+                base_url=self.settings.gemini_base_url,
+                timeout_seconds=self.settings.gemini_timeout_seconds,
+            )
+            return client.embed_texts(texts, embedding_model=self.settings.gemini_embedding_model)
         model = self._get_embedding_model()
         embeddings = model.encode(
             texts,
@@ -281,7 +320,7 @@ class DocumentIndexer:
             try:
                 source_path = resolve_safe_raw_path(self.settings.data_raw, stored_name)
                 if source_path.exists():
-                    # Only remove a legacy filename if no other active record shares it.
+                    # Keep raw file if another record (legacy filename or another provider registry) still references it.
                     shared = False
                     if not record.get("stored_filename"):
                         shared = any(
@@ -290,6 +329,24 @@ class DocumentIndexer:
                             and (other.get("stored_filename") or other.get("source_filename")) == stored_name
                             for other_id, other in self.registry.items()
                         )
+                    if not shared:
+                        for reg_file in self.settings.storage_dir.glob("documents*.json"):
+                            if reg_file.resolve() == self.registry_path.resolve():
+                                continue
+                            try:
+                                other_registry = json.loads(reg_file.read_text(encoding="utf-8"))
+                            except (json.JSONDecodeError, OSError):
+                                continue
+                            if not isinstance(other_registry, dict):
+                                continue
+                            if any(
+                                other.get("ingestion_status") == "indexed"
+                                and (other.get("stored_filename") or other.get("source_filename")) == stored_name
+                                for other in other_registry.values()
+                                if isinstance(other, dict)
+                            ):
+                                shared = True
+                                break
                     if not shared:
                         source_path.unlink(missing_ok=True)
             except ValueError:

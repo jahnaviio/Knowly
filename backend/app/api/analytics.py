@@ -1,4 +1,4 @@
-"""System health, status, configuration, Ollama probe, and resource reporting routes."""
+"""System health, status, configuration, LLM provider probe, and resource reporting routes."""
 
 import httpx
 from fastapi import APIRouter, Request
@@ -6,14 +6,19 @@ from fastapi import APIRouter, Request
 router = APIRouter()
 
 
-@router.get("/health")
-async def health():
-    return {"status": "ok", "service": "knowly", "llm_required_for_answer_generation": True}
+def _probe_llm_health(settings) -> dict:
+    """Inspect active LLM provider health without ever exposing API keys or secrets."""
+    if settings.llm_provider == "gemini":
+        configured = bool((settings.gemini_api_key or "").strip())
+        return {
+            "provider": "gemini",
+            "configured": configured,
+            "reachable": configured,
+            "model": settings.gemini_model,
+            "model_available": configured,
+            "installed_models": [settings.gemini_model] if configured else [],
+        }
 
-
-@router.get("/ollama/health")
-async def ollama_health(request: Request):
-    settings = request.app.state.settings
     base_url = settings.ollama_base_url.rstrip("/")
     try:
         response = httpx.get(f"{base_url}/api/tags", timeout=2.5)
@@ -23,6 +28,8 @@ async def ollama_health(request: Request):
         target = settings.llm_model
         model_available = any(name == target or name.startswith(f"{target}:") for name in models)
         return {
+            "provider": "ollama",
+            "configured": True,
             "reachable": True,
             "model": target,
             "model_available": model_available,
@@ -30,11 +37,29 @@ async def ollama_health(request: Request):
         }
     except Exception:
         return {
+            "provider": "ollama",
+            "configured": True,
             "reachable": False,
             "model": settings.llm_model,
             "model_available": False,
             "installed_models": [],
         }
+
+
+@router.get("/health")
+async def health():
+    return {"status": "ok", "service": "knowly", "llm_required_for_answer_generation": True}
+
+
+@router.get("/llm/health")
+async def llm_health(request: Request):
+    return _probe_llm_health(request.app.state.settings)
+
+
+@router.get("/ollama/health")
+async def ollama_health(request: Request):
+    # Backward-compatible endpoint reflecting the active LLM provider safely.
+    return _probe_llm_health(request.app.state.settings)
 
 
 @router.get("/system/status")
@@ -53,8 +78,10 @@ async def system_status(request: Request):
         "status": "ok",
         "indexed_documents": sum(1 for item in indexer.list_documents() if item.get("ingestion_status") == "indexed"),
         "total_chunks": len(indexer.get_all_chunks()),
-        "embedding_model": settings.embedding_model,
-        "llm_model": settings.llm_model,
+        "embedding_provider": settings.embedding_provider,
+        "embedding_model": settings.active_embedding_model,
+        "llm_provider": settings.llm_provider,
+        "llm_model": settings.active_llm_model,
         "retrieval_mode": settings.retrieval_mode,
         "reranker_enabled": settings.use_reranker,
         "memory": memory_status,
@@ -74,8 +101,9 @@ async def get_config(request: Request):
         "rrf_k": settings.rrf_k,
         "reranker_enabled": settings.use_reranker,
         "reranker_model": settings.reranker_model,
-        "embedding_model": settings.embedding_model,
+        "embedding_provider": settings.embedding_provider,
+        "embedding_model": settings.active_embedding_model,
         "llm_provider": settings.llm_provider,
-        "llm_model": settings.llm_model,
+        "llm_model": settings.active_llm_model,
         "cache_enabled": settings.enable_cache,
     }

@@ -262,3 +262,233 @@ def test_cors_origins_strips_slashes_and_rejects_wildcard(monkeypatch):
     assert cfg.ollama_base_url == "https://ollama.example.com"
     assert cfg.llm_model == "llama3.2:latest"
     assert str(cfg.data_raw).replace("\\", "/").endswith("/var/data/data/raw")
+
+
+def test_gemini_client_success_and_error_handling_without_leaking_key(monkeypatch):
+    import httpx
+    from backend.app.generation.llm import GeminiClient
+
+    secret = "TEST_FAKE_SECRET_DO_NOT_LEAK_12345"
+    captured = {}
+
+    class FakeResponse:
+        def __init__(self, status_code, payload):
+            self.status_code = status_code
+            self._payload = payload
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                req = httpx.Request("POST", "https://generativelanguage.googleapis.com/v1beta/test")
+                raise httpx.HTTPStatusError("err", request=req, response=httpx.Response(self.status_code))
+
+        def json(self):
+            return self._payload
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        captured["url"] = url
+        captured["headers"] = headers or {}
+        captured["json"] = json or {}
+        return FakeResponse(
+            200,
+            {"candidates": [{"content": {"parts": [{"text": '{"answer":"20 days","evidence_status":"supported","cited_source_numbers":[1]}'}]}}]},
+        )
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    client = GeminiClient(api_key=secret, model="gemini-3.5-flash-lite")
+    text, ms = client.generate("How many days?", temperature=0.2, max_tokens=256)
+    assert "20 days" in text
+    assert ms >= 0
+    # Key must go in header, NEVER in URL query string!
+    assert secret not in captured["url"]
+    assert captured["headers"]["x-goog-api-key"] == secret
+    # Gemini 3.x omits deprecated temperature parameter.
+    assert "temperature" not in captured["json"]["generationConfig"]
+
+    # Missing key raises clean error.
+    try:
+        GeminiClient(api_key="").generate("hi")
+        assert False, "Expected RuntimeError for missing API key"
+    except RuntimeError as exc:
+        assert "not configured" in str(exc)
+
+    # HTTP 401/429 do not leak the API key.
+    for code, expected in ((401, "authentication failed"), (429, "rate limit")):
+        monkeypatch.setattr(httpx, "post", lambda *a, _c=code, **kw: FakeResponse(_c, {}))
+        try:
+            client.generate("hi")
+            assert False, f"Expected RuntimeError for HTTP {_c}"
+        except RuntimeError as exc:
+            assert expected in str(exc).lower()
+            assert secret not in str(exc)
+
+
+def test_provider_selection_and_health_never_expose_secret(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from backend.app.config import Settings
+    from backend.app.generation.llm import GeminiClient, OllamaClient
+    from backend.app.main import app
+    from backend.app.persistence import AppPersistence
+    from backend.app.services import AppServices
+
+    secret = "ANOTHER_FAKE_SECRET_98765"
+    # Default stays Ollama.
+    local_cfg = Settings(
+        data_dir=tmp_path / "d1", storage_dir=tmp_path / "s1",
+        data_raw=tmp_path / "d1/raw", data_processed=tmp_path / "d1/processed", data_evaluation=tmp_path / "d1/eval",
+    )
+    assert isinstance(AppServices(local_cfg).llm, OllamaClient)
+    assert local_cfg.embedding_provider == "local"
+
+    # Gemini selected when LLM_PROVIDER=gemini.
+    gem_cfg = Settings(
+        llm_provider="gemini",
+        gemini_api_key=secret,
+        gemini_model="gemini-3.5-flash-lite",
+        embedding_provider="gemini",
+        data_dir=tmp_path / "d2", storage_dir=tmp_path / "s2",
+        data_raw=tmp_path / "d2/raw", data_processed=tmp_path / "d2/processed", data_evaluation=tmp_path / "d2/eval",
+    )
+    assert isinstance(AppServices(gem_cfg).llm, GeminiClient)
+    assert secret not in repr(gem_cfg)
+
+    with TestClient(app) as client:
+        app.state.settings = gem_cfg
+        app.state.services = AppServices(gem_cfg)
+        app.state.persistence = AppPersistence(gem_cfg.storage_dir / "knowly.db")
+        for path in ("/api/llm/health", "/api/ollama/health", "/api/system/status", "/api/config"):
+            resp = client.get(path)
+            assert resp.status_code == 200
+            assert secret not in resp.text
+        body = client.get("/api/llm/health").json()
+        assert body["provider"] == "gemini"
+        assert body["configured"] is True
+        assert body["model"] == "gemini-3.5-flash-lite"
+
+
+def test_gemini_embed_texts_mocked(tmp_path, monkeypatch):
+    import httpx
+    from backend.app.config import Settings
+    from backend.app.ingestion.indexer import DocumentIndexer
+
+    class FakeResp:
+        def raise_for_status(self): pass
+        def json(self): return {"embedding": {"values": [0.1, 0.2, 0.3]}}
+
+    monkeypatch.setattr(httpx, "post", lambda *a, **kw: FakeResp())
+    cfg = Settings(
+        embedding_provider="gemini",
+        gemini_api_key="FAKE_KEY",
+        data_dir=tmp_path / "d", storage_dir=tmp_path / "s",
+        data_raw=tmp_path / "d/raw", data_processed=tmp_path / "d/processed", data_evaluation=tmp_path / "d/eval",
+    )
+    indexer = DocumentIndexer(cfg)
+    vecs = indexer.embed_texts(["hello"])
+    assert vecs == [[0.1, 0.2, 0.3]]
+
+
+def test_embedding_provider_collection_and_registry_isolation(tmp_path, monkeypatch):
+    import json
+    import httpx
+    from backend.app.config import Settings
+    from backend.app.ingestion.indexer import DocumentIndexer
+    from backend.app.retrieval.keyword import BM25Retriever
+    from backend.app.retrieval.semantic import SemanticRetriever
+
+    # Shared storage_dir and data_dir: local (384-dim) and Gemini (fake 4-dim) must never mix.
+    local_cfg = Settings(
+        embedding_provider="local",
+        data_dir=tmp_path / "data",
+        storage_dir=tmp_path / "storage",
+        data_raw=tmp_path / "data/raw",
+        data_processed=tmp_path / "data/processed",
+        data_evaluation=tmp_path / "data/eval",
+    )
+    gemini_cfg = Settings(
+        embedding_provider="gemini",
+        gemini_api_key="FAKE_KEY",
+        gemini_embedding_model="gemini-embedding-001",
+        data_dir=tmp_path / "data",
+        storage_dir=tmp_path / "storage",
+        data_raw=tmp_path / "data/raw",
+        data_processed=tmp_path / "data/processed",
+        data_evaluation=tmp_path / "data/eval",
+    )
+
+    local_indexer = DocumentIndexer(local_cfg)
+    gemini_indexer = DocumentIndexer(gemini_cfg)
+
+    # Preserve exact legacy local names.
+    assert local_indexer.collection_name == "knowly_chunks"
+    assert local_indexer.registry_path.name == "documents.json"
+    assert local_indexer.processed_path.name == "chunks.json"
+
+    # Separate collision-safe Gemini names (with deterministic SHA-256 suffix) <= 63 chars.
+    from backend.app.ingestion.indexer import get_collection_name
+
+    assert gemini_indexer.collection_name.startswith("knowly_chunks_gemini_gemini_embedding_001_")
+    assert len(gemini_indexer.collection_name) <= 63
+    assert gemini_indexer.registry_path.name.startswith("documents_gemini_gemini_embedding_001_")
+    assert gemini_indexer.processed_path.name.startswith("chunks_gemini_gemini_embedding_001_")
+    assert gemini_indexer.collection_name != local_indexer.collection_name
+    assert gemini_indexer.registry_path != local_indexer.registry_path
+
+    # Long names sharing the same prefix and names normalizing to the same slug must NOT collide.
+    long_v1 = gemini_cfg.model_copy(update={"gemini_embedding_model": "models/gemini-embedding-experimental-2026-release-v1"})
+    long_v2 = gemini_cfg.model_copy(update={"gemini_embedding_model": "models/gemini-embedding-experimental-2026-release-v2"})
+    assert get_collection_name(long_v1) != get_collection_name(long_v2)
+    assert len(get_collection_name(long_v1)) <= 63
+    assert len(get_collection_name(long_v2)) <= 63
+
+    slug_a = gemini_cfg.model_copy(update={"gemini_embedding_model": "my-model_1"})
+    slug_b = gemini_cfg.model_copy(update={"gemini_embedding_model": "my_model-1"})
+    assert get_collection_name(slug_a) != get_collection_name(slug_b)
+
+    # Mock distinct dimensions: 384-dim for local, 4-dim for Gemini.
+    monkeypatch.setattr(local_indexer, "embed_texts", lambda texts: [[0.5] + [0.0] * 383 for _ in texts])
+
+    class FakeGeminiResp:
+        def raise_for_status(self): pass
+        def json(self): return {"embedding": {"values": [0.1, 0.2, 0.3, 0.4]}}
+
+    monkeypatch.setattr(httpx, "post", lambda *a, **kw: FakeGeminiResp())
+
+    # Ingest same bytes into both providers and two distinct files into Gemini (N=3 so BM25 IDF > 0).
+    shared_bytes = b"Shared policy content: annual leave is 20 days."
+    local_doc = local_indexer.ingest_bytes("shared.txt", shared_bytes, "HR")
+    gemini_shared = gemini_indexer.ingest_bytes("shared.txt", shared_bytes, "HR")
+    gemini_only = gemini_indexer.ingest_bytes("cloud_only.txt", b"Gemini exclusive cloud note: zebra token.", "IT")
+    gemini_indexer.ingest_bytes("other.txt", b"Operations handbook covering badge access.", "Ops")
+
+    assert local_indexer.collection.count() == 1
+    assert gemini_indexer.collection.count() == 3
+    assert len(local_indexer.list_documents()) == 1
+    assert len(gemini_indexer.list_documents()) == 3
+
+    # BM25 and semantic retrieval stay strictly isolated.
+    local_bm25_hits, _ = BM25Retriever(local_indexer).retrieve("zebra token", 5)
+    gemini_bm25_hits, _ = BM25Retriever(gemini_indexer).retrieve("zebra token", 5)
+    assert local_bm25_hits == []
+    assert [c["source_filename"] for c in gemini_bm25_hits] == ["cloud_only.txt"]
+
+    local_sem_hits, _ = SemanticRetriever(local_indexer).retrieve("zebra token", 5)
+    gemini_sem_hits, _ = SemanticRetriever(gemini_indexer).retrieve("zebra token", 5)
+    assert [c["source_filename"] for c in local_sem_hits] == ["shared.txt"]
+    assert {c["source_filename"] for c in gemini_sem_hits} == {"shared.txt", "cloud_only.txt", "other.txt"}
+
+    # Deleting shared file from Gemini must NOT remove local record, local vector, or shared raw file.
+    assert gemini_indexer.delete_document(gemini_shared["document_id"])
+    assert len(local_indexer.list_documents()) == 1
+    assert local_indexer.collection.count() == 1
+    assert local_indexer.get_raw_path(local_doc).exists()
+    assert gemini_indexer.collection.count() == 2
+    assert {d["source_filename"] for d in gemini_indexer.list_documents()} == {"cloud_only.txt", "other.txt"}
+    assert gemini_only["document_id"] in json.loads(gemini_indexer.registry_path.read_text(encoding="utf-8"))
+    assert gemini_only["document_id"] not in json.loads(local_indexer.registry_path.read_text(encoding="utf-8"))
+
+    # Reverse direction: re-add shared file to Gemini, delete from Local -> raw file MUST survive for Gemini!
+    gemini_readded = gemini_indexer.ingest_bytes("shared.txt", shared_bytes, "HR")
+    assert gemini_readded["ingestion_status"] == "indexed"
+    assert local_indexer.delete_document(local_doc["document_id"])
+    assert local_indexer.collection.count() == 0
+    assert gemini_indexer.collection.count() == 3
+    assert gemini_indexer.get_raw_path(gemini_readded).exists()

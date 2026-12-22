@@ -29,10 +29,20 @@ class Settings(BaseSettings):
     api_base_url: str = "http://127.0.0.1:8000"
     cors_origins: str = DEFAULT_CORS_ORIGINS
 
-    llm_provider: Literal["ollama"] = "ollama"
+    llm_provider: Literal["ollama", "gemini"] = "ollama"
     ollama_base_url: str = "http://127.0.0.1:11434"
     llm_model: str = "llama3.2:3b"
+
+    # Gemini API settings (optional; read strictly from env vars, never logged or committed).
+    gemini_api_key: str | None = Field(default=None, repr=False)
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
+    gemini_timeout_seconds: float = Field(default=60, ge=5, le=300)
+
+    # Embedding provider: keep "local" as default so existing behavior is unchanged.
+    embedding_provider: Literal["local", "gemini"] = "local"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    gemini_embedding_model: str = "gemini-embedding-001"
 
     data_dir: Path = PROJECT_ROOT / "data"
     storage_dir: Path = PROJECT_ROOT / "storage"
@@ -60,6 +70,16 @@ class Settings(BaseSettings):
 
     max_upload_mb: int = Field(default=25, ge=1, le=200)
     embedding_batch_size: int = Field(default=16, ge=1, le=128)
+
+    @property
+    def active_llm_model(self) -> str:
+        """Return the active generation model name for the selected provider."""
+        return self.gemini_model if self.llm_provider == "gemini" else self.llm_model
+
+    @property
+    def active_embedding_model(self) -> str:
+        """Return the active embedding model name for the selected provider."""
+        return self.gemini_embedding_model if self.embedding_provider == "gemini" else self.embedding_model
 
     @property
     def cors_origin_list(self) -> list[str]:
@@ -123,7 +143,6 @@ def get_settings() -> Settings:
         if env_key not in os.environ:
             overrides[field_name] = default_value
 
-    # Derive data subdirectories from DATA_DIR when explicitly set in the environment.
     env_data_dir = os.environ.get("DATA_DIR")
     if env_data_dir:
         base_data = _resolve_path(env_data_dir)
